@@ -4,8 +4,9 @@
 # Data directory (raw KITTI/MNIST inputs and generated caches)
 /data/
 
-# Generated caches and run artefacts
-/runs/
+# Generated caches and run artefacts (small result JSONs are kept; they back the reports)
+/runs/*
+!/runs/*.json
 *.pt
 *.keras
 

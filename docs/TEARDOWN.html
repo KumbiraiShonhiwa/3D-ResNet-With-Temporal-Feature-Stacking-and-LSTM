@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KITTI Pipeline Teardown</title>
+<style>
+  :root {
+    --ground: #eff2f6;
+    --surface: #ffffff;
+    --surface-sunk: #e6eaf0;
+    --ink: #131820;
+    --ink-soft: #3c4655;
+    --ink-mute: #626e7f;
+    --rule: #d2d9e2;
+    --rule-strong: #b4bfcd;
+    --accent: #1d6e8c;
+    --accent-soft: #e2eef3;
+    --broken: #b23a2b;
+    --broken-soft: #f7e7e4;
+    --fixed: #2c7a5b;
+    --fixed-soft: #e2f0ea;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "DejaVu Sans Mono", monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #0d1117;
+      --surface: #151b23;
+      --surface-sunk: #1b222c;
+      --ink: #e2e7ee;
+      --ink-soft: #c2cad6;
+      --ink-mute: #8994a4;
+      --rule: #262e39;
+      --rule-strong: #3a4553;
+      --accent: #5cb0d0;
+      --accent-soft: #14303c;
+      --broken: #e27a66;
+      --broken-soft: #351d19;
+      --fixed: #58bc8e;
+      --fixed-soft: #142e24;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground: #0d1117;
+    --surface: #151b23;
+    --surface-sunk: #1b222c;
+    --ink: #e2e7ee;
+    --ink-soft: #c2cad6;
+    --ink-mute: #8994a4;
+    --rule: #262e39;
+    --rule-strong: #3a4553;
+    --accent: #5cb0d0;
+    --accent-soft: #14303c;
+    --broken: #e27a66;
+    --broken-soft: #351d19;
+    --fixed: #58bc8e;
+    --fixed-soft: #142e24;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 18px;
+    line-height: 1.62;
+    margin: 0;
+    padding: 0 1.25rem 6rem;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 43rem; margin: 0 auto; }
+
+  /* ---------- masthead ---------- */
+  .masthead {
+    padding: 4.5rem 0 2.5rem;
+    border-bottom: 2px solid var(--ink);
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-size: clamp(2.1rem, 6vw, 3.1rem);
+    line-height: 1.08;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    margin: 0;
+  }
+  .standfirst {
+    font-size: 1.16rem;
+    color: var(--ink-soft);
+    margin: 0;
+    max-width: 34rem;
+  }
+  .meta-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.5rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--ink-mute);
+    padding-top: 0.4rem;
+  }
+  .meta-strip b { color: var(--ink-soft); font-weight: 600; }
+
+  /* ---------- structure ---------- */
+  .part {
+    padding-top: 3.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+  .part-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-bottom: 0.4rem;
+  }
+  .part-num {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+  h2 {
+    font-size: clamp(1.5rem, 3.6vw, 1.95rem);
+    line-height: 1.18;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    margin: 0;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid var(--rule-strong);
+  }
+  h3 {
+    font-size: 1.13rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-wrap: balance;
+    margin: 1.1rem 0 -0.2rem;
+  }
+  p { margin: 0; }
+  a { color: var(--accent); text-underline-offset: 2px; }
+  a:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.855em;
+    background: var(--surface-sunk);
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+    word-break: break-word;
+  }
+  ul, ol { margin: 0; padding-left: 1.3rem; display: flex; flex-direction: column; gap: 0.55rem; }
+  li::marker { color: var(--ink-mute); }
+
+  /* ---------- exhibit: the bounding-box motif ---------- */
+  .exhibit {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    padding: 1.5rem 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+  .exhibit::before, .exhibit::after {
+    content: "";
+    position: absolute;
+    width: 13px; height: 13px;
+    border: 2px solid var(--accent);
+    pointer-events: none;
+  }
+  .exhibit::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+  .exhibit::after { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+  .exhibit-label {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .exhibit.is-broken::before, .exhibit.is-broken::after { border-color: var(--broken); }
+  .exhibit.is-broken .exhibit-label { color: var(--broken); }
+  .exhibit.is-fixed::before, .exhibit.is-fixed::after { border-color: var(--fixed); }
+  .exhibit.is-fixed .exhibit-label { color: var(--fixed); }
+
+  /* ---------- code ---------- */
+  pre {
+    font-family: var(--mono);
+    font-size: 0.775rem;
+    line-height: 1.55;
+    background: var(--surface-sunk);
+    border-left: 3px solid var(--rule-strong);
+    padding: 0.9rem 1rem;
+    margin: 0;
+    overflow-x: auto;
+    white-space: pre;
+    color: var(--ink-soft);
+  }
+  pre.bad { border-left-color: var(--broken); }
+  pre.good { border-left-color: var(--fixed); }
+  pre b { color: var(--broken); font-weight: 700; }
+  pre i { color: var(--fixed); font-style: normal; font-weight: 700; }
+  .code-pair { display: flex; flex-direction: column; gap: 0.65rem; }
+  .code-cap {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+  }
+
+  /* ---------- tables ---------- */
+  .table-scroll { overflow-x: auto; border: 1px solid var(--rule); background: var(--surface); }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-family: var(--mono);
+    font-size: 0.775rem;
+    font-variant-numeric: tabular-nums;
+  }
+  th, td {
+    text-align: left;
+    padding: 0.6rem 0.85rem;
+    border-bottom: 1px solid var(--rule);
+    white-space: nowrap;
+  }
+  th {
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    font-weight: 600;
+    background: var(--surface-sunk);
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  td.num { text-align: right; }
+  .win { color: var(--fixed); font-weight: 700; }
+  .lose { color: var(--broken); font-weight: 700; }
+  .dim { color: var(--ink-mute); }
+
+  /* ---------- callouts ---------- */
+  .note {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    padding: 1rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    font-size: 0.94rem;
+  }
+  .note.warn { border-left-color: var(--broken); background: var(--broken-soft); }
+  .note-title {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .note.warn .note-title { color: var(--broken); }
+
+  /* ---------- figures ---------- */
+  figure { margin: 0; display: flex; flex-direction: column; gap: 0.7rem; }
+  figure svg { width: 100%; height: auto; display: block; color: var(--ink-soft); }
+  figcaption { font-size: 0.87rem; color: var(--ink-mute); line-height: 1.5; }
+
+  /* ---------- verdict rows ---------- */
+  .verdict {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.5rem 0.9rem;
+    align-items: baseline;
+    font-size: 0.95rem;
+  }
+  .tag {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.18rem 0.45rem;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+  .tag.b { background: var(--broken-soft); color: var(--broken); border: 1px solid var(--broken); }
+  .tag.f { background: var(--fixed-soft); color: var(--fixed); border: 1px solid var(--fixed); }
+
+  details {
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    padding: 0.85rem 1.1rem;
+  }
+  summary {
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  details > *:not(summary) { margin-top: 0.85rem; }
+
+  hr.end {
+    border: 0;
+    border-top: 2px solid var(--ink);
+    margin: 4rem 0 0;
+  }
+  .closing { padding-top: 1.5rem; font-size: 0.9rem; color: var(--ink-mute); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header class="masthead">
+  <p class="eyebrow">Engineering teardown · 3D-ResNet-Temporal-Stacking-LSTM</p>
+  <h1>KITTI Pipeline Teardown</h1>
+  <p class="standfirst">What was broken, why it was broken, what replaced it, and how each claim was verified. Written to be read start to finish.</p>
+  <div class="meta-strip">
+    <span><b>Branch</b> rebuild/3d-resnet-pipeline</span>
+    <span><b>Commit</b> e7144a4</span>
+    <span><b>Diff</b> +2,620 / −128,620</span>
+  </div>
+</header>
+
+<section class="part">
+  <div class="part-head">
+    <span class="part-num">Orientation</span>
+    <h2>How to read this</h2>
+  </div>
+  <p>This project classifies KITTI tracklets — an object followed across frames — into five classes: Car, Van, Truck, Pedestrian, Cyclist. It had two notebooks, two technical reports, and a set of published results.</p>
+  <p>The audit found problems at four depths, and they are not equally serious. A typo stops the code running and you find out immediately. A methodological error lets the code run happily and produces numbers that mean nothing — you may never find out. This document is ordered by <em>severity of consequence</em>, not by how hard each was to fix.</p>
+  <div class="note">
+    <span class="note-title">The one-sentence version</span>
+    <p>The visual features were extracted from the entire camera frame instead of from each object, so every tracklet in a video received a byte-identical descriptor — which means the published results measured something other than object recognition.</p>
+  </div>
+  <p>Everything below is verifiable. Where a number appears, it was measured in this session, and the command that produced it is stated.</p>
+</section>
+
+<section class="part">
+  <div class="part-head">
+    <span class="part-num">Part 1 · The finding that invalidates the old results</span>
+    <h2>The crop that was never taken</h2>
+  </div>
+
+  <p>Start with what the pipeline was <em>supposed</em> to do. KITTI gives you a 3D box for each object in LiDAR coordinates. Calibration matrices let you project that box into the camera image. You then crop the image to that box and feed the crop to a CNN, so the visual descriptor describes <em>that object</em>.</p>
+
+  <p>The old code did the first two steps and then dropped the result on the floor. Here is the relevant fragment of <code>buildXY</code>:</p>
+
+  <div class="code-pair">
+    <span class="code-cap">Old — src/KITTI_Model.ipynb, cell 8</span>
+<pre class="bad">for xml_path, cam_to_cam, _, velo_to_cam, images_dir, name in self.sequences:
+    tracklets = self.parseXML(xml_path)
+    <b>p_mat = returnPM(cam_to_cam, velo_to_cam)   # computed…</b>
+    for label, frames in tracklets:
+        ...
+        seq = self.bulidSequence(frames, images_dir)   <b># …and never passed in</b></pre>
+  </div>
+
+  <p>And inside <code>bulidSequence</code>, the image is opened and handed to the extractor whole:</p>
+
+  <div class="code-pair">
+<pre class="bad">img_path = os.path.join(images_dir, f"{f['frame_idx']:010d}.png")
+if os.path.exists(img_path):
+    pil_img = Image.open(img_path).convert('RGB')
+    <b>vis = self.extractor.extract(pil_img)      # the ENTIRE 1242×375 frame</b></pre>
+  </div>
+
+  <p>The projection matrix <code>p_mat</code> is calculated once per video and then never used for anything. The consequence is mechanical: two different cars in the same frame, at different distances, in different lanes, produce <em>the same numbers</em>, because the input to the CNN was the same pixels both times.</p>
+
+  <figure>
+    <svg viewBox="0 0 720 300" role="img" aria-label="Before, one whole camera frame produces a single descriptor shared by all three tracklets. After, each object is cropped from its projected box and produces its own distinct descriptor.">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+        </marker>
+        <marker id="arRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#b23a2b"/>
+        </marker>
+        <marker id="arGrn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#2c7a5b"/>
+        </marker>
+      </defs>
+
+      <text x="0" y="14" font-family="ui-monospace, monospace" font-size="11" fill="#b23a2b" letter-spacing="1.5">BEFORE</text>
+      <rect x="0" y="26" width="150" height="80" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <rect x="16" y="52" width="34" height="24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.55"/>
+      <rect x="62" y="46" width="28" height="30" fill="none" stroke="currentColor" stroke-width="1" opacity="0.55"/>
+      <rect x="104" y="58" width="22" height="18" fill="none" stroke="currentColor" stroke-width="1" opacity="0.55"/>
+      <text x="75" y="120" font-family="ui-monospace, monospace" font-size="10" fill="currentColor" text-anchor="middle">one frame, 3 objects</text>
+
+      <line x1="158" y1="66" x2="238" y2="66" stroke="#b23a2b" stroke-width="1.5" marker-end="url(#arRed)"/>
+      <text x="198" y="58" font-family="ui-monospace, monospace" font-size="10" fill="#b23a2b" text-anchor="middle">whole frame</text>
+
+      <rect x="246" y="46" width="104" height="40" fill="none" stroke="#b23a2b" stroke-width="1.5"/>
+      <text x="298" y="70" font-family="ui-monospace, monospace" font-size="10" fill="#b23a2b" text-anchor="middle">1 descriptor</text>
+
+      <line x1="358" y1="66" x2="424" y2="52" stroke="#b23a2b" stroke-width="1.5" marker-end="url(#arRed)"/>
+      <line x1="358" y1="66" x2="424" y2="66" stroke="#b23a2b" stroke-width="1.5" marker-end="url(#arRed)"/>
+      <line x1="358" y1="66" x2="424" y2="80" stroke="#b23a2b" stroke-width="1.5" marker-end="url(#arRed)"/>
+      <text x="432" y="49" font-family="ui-monospace, monospace" font-size="10" fill="currentColor">tracklet A</text>
+      <text x="432" y="70" font-family="ui-monospace, monospace" font-size="10" fill="currentColor">tracklet B</text>
+      <text x="432" y="84" font-family="ui-monospace, monospace" font-size="10" fill="currentColor">tracklet C</text>
+      <text x="432" y="104" font-family="ui-monospace, monospace" font-size="10" fill="#b23a2b">all identical</text>
+
+      <line x1="0" y1="150" x2="720" y2="150" stroke="currentColor" stroke-width="1" opacity="0.25"/>
+
+      <text x="0" y="176" font-family="ui-monospace, monospace" font-size="11" fill="#2c7a5b" letter-spacing="1.5">AFTER</text>
+      <rect x="0" y="188" width="150" height="80" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <rect x="16" y="214" width="34" height="24" fill="none" stroke="#2c7a5b" stroke-width="1.5"/>
+      <rect x="62" y="208" width="28" height="30" fill="none" stroke="#2c7a5b" stroke-width="1.5"/>
+      <rect x="104" y="220" width="22" height="18" fill="none" stroke="#2c7a5b" stroke-width="1.5"/>
+      <text x="75" y="282" font-family="ui-monospace, monospace" font-size="10" fill="currentColor" text-anchor="middle">projected boxes</text>
+
+      <line x1="158" y1="214" x2="238" y2="204" stroke="#2c7a5b" stroke-width="1.5" marker-end="url(#arGrn)"/>
+      <line x1="158" y1="228" x2="238" y2="228" stroke="#2c7a5b" stroke-width="1.5" marker-end="url(#arGrn)"/>
+      <line x1="158" y1="242" x2="238" y2="252" stroke="#2c7a5b" stroke-width="1.5" marker-end="url(#arGrn)"/>
+      <text x="198" y="196" font-family="ui-monospace, monospace" font-size="10" fill="#2c7a5b" text-anchor="middle">crop each</text>
+
+      <rect x="246" y="192" width="104" height="24" fill="none" stroke="#2c7a5b" stroke-width="1.5"/>
+      <rect x="246" y="220" width="104" height="24" fill="none" stroke="#2c7a5b" stroke-width="1.5"/>
+      <rect x="246" y="248" width="104" height="24" fill="none" stroke="#2c7a5b" stroke-width="1.5"/>
+      <text x="298" y="208" font-family="ui-monospace, monospace" font-size="10" fill="#2c7a5b" text-anchor="middle">descriptor A</text>
+      <text x="298" y="236" font-family="ui-monospace, monospace" font-size="10" fill="#2c7a5b" text-anchor="middle">descriptor B</text>
+      <text x="298" y="264" font-family="ui-monospace, monospace" font-size="10" fill="#2c7a5b" text-anchor="middle">descriptor C</text>
+
+      <line x1="358" y1="204" x2="424" y2="204" stroke="#2c7a5b" stroke-width="1.5" marker-end="url(#arGrn)"/>
+      <line x1="358" y1="232" x2="424" y2="232" stroke="#2c7a5b" stroke-width="1.5" marker-end="url(#arGrn)"/>
+      <line x1="358" y1="260" x2="424" y2="260" stroke="#2c7a5b" stroke-width="1.5" marker-end="url(#arGrn)"/>
+      <text x="432" y="208" font-family="ui-monospace, monospace" font-size="10" fill="currentColor">tracklet A</text>
+      <text x="432" y="236" font-family="ui-monospace, monospace" font-size="10" fill="currentColor">tracklet B</text>
+      <text x="432" y="264" font-family="ui-monospace, monospace" font-size="10" fill="currentColor">tracklet C</text>
+      <text x="432" y="284" font-family="ui-monospace, monospace" font-size="10" fill="#2c7a5b">all distinct</text>
+    </svg>
+    <figcaption>The single edge that changes: whether the projected box is used to crop before feature extraction. Everything downstream — fusion, LSTM, classifier — is identical in both rows.</figcaption>
+  </figure>
+
+  <h3>The evidence</h3>
+  <p>This is not an inference from reading the code. It is measurable in the committed <code>.npy</code> files. Counting distinct visual rows in the old cached test set:</p>
+
+  <div class="exhibit is-broken">
+    <span class="exhibit-label">Measured — old data/numpy_files/all_X_test.npy</span>
+<pre class="bad">Video_13:  <b>1</b> unique visual descriptor  /  27 tracklets
+Video_12:  <b>1</b> unique visual descriptor  /  20 tracklets</pre>
+    <p>One descriptor. Twenty-seven objects. The visual half of a "multi-modal" model was, in effect, a label saying which video the sample came from.</p>
+  </div>
+
+  <p>That explains the training curves in the old notebook exactly: training accuracy climbed to 0.99 while validation accuracy collapsed to 0.10. The model was learning to recognise videos, and the validation video was one it had never seen.</p>
+
+  <p>After the rebuild, the same measurement:</p>
+
+  <div class="exhibit is-fixed">
+    <span class="exhibit-label">Measured — new data/crop_cache/</span>
+<pre class="good">Video_13:  <i>27</i> unique first-crop descriptors  /  27 tracklets
+Video_12:  <i>20</i> unique first-crop descriptors  /  20 tracklets</pre>
+  </div>
+
+  <p>This check is now a permanent regression test — it lives in the KITTI notebook as an <code>assert</code>, so the bug cannot silently return.</p>
+</section>
+
+<section class="part">
+  <div class="part-head">
+    <span class="part-num">Part 2 · Four more defects in the same file</span>
+    <h2>Everything else the data path got wrong</h2>
+  </div>
+
+  <p>Once you are cropping properly, four further bugs become visible, because each one would have corrupted the crop.</p>
+
+  <h3>2.1 — The frame index was wrong for 87% of tracklets</h3>
+  <p>KITTI tracklets carry a <code>first_frame</code> field: the frame at which the object first appears. The old parser read the poses with <code>enumerate</code> and used the loop counter as the frame number:</p>
+
+  <div class="code-pair">
+    <span class="code-cap">Old</span>
+<pre class="bad">for frame_idx, pose in enumerate(obj.findall('.//item')):
+    ...
+    frames.append(dict(..., <b>frame_idx=frame_idx</b>))   # 0, 1, 2, … always from zero</pre>
+    <span class="code-cap">New — src/dataset.py</span>
+<pre class="good">first_frame = int(obj.findtext("first_frame", "0"))
+...
+frame_indices = <i>first_frame + np.arange(len(poses))</i></pre>
+  </div>
+
+  <p>An object appearing at frame 40 was therefore paired with images 0, 1, 2 … for its entire life. I measured how many tracklets this affects:</p>
+
+  <div class="exhibit is-broken">
+    <span class="exhibit-label">Measured across all nine sequences</span>
+<pre class="bad">tracklets with first_frame &gt; 0:  <b>255</b> / 293   (87.0%)</pre>
+  </div>
+
+  <p>This was the single most surprising result of the audit. The plan assumed a minority of tracklets were affected; in fact almost all of them were.</p>
+
+  <h3>2.2 — The 3D box had width and length swapped, and ignored rotation</h3>
+  <p>In the KITTI tracklet frame, an object's local <em>x</em> axis spans its length, <em>y</em> spans its width, <em>z</em> its height, and <code>rz</code> is its yaw. The old corner construction put width on <em>x</em> and length on <em>y</em>, and never applied <code>rz</code> at all:</p>
+
+  <div class="code-pair">
+    <span class="code-cap">Old — create2DBOX (defined twice, in cells 7 and 13)</span>
+<pre class="bad">half_w = w / 2.0
+half_l = l / 2.0
+corners_3d = [
+    (tx + dw, ty + dl, tz + dh)      <b># dw (width) on x, dl (length) on y</b>
+    for dw in (-half_w, half_w)
+    for dl in (-half_l, half_l)      <b># and rz never used anywhere</b>
+    for dh in (0, h)
+]</pre>
+    <span class="code-cap">New — src/calibration.py</span>
+<pre class="good">local = np.array([[sx * half_l, sy * half_w, sz * h]   <i># length on x, width on y</i>
+                  for sx in (-1, 1) for sy in (-1, 1) for sz in (0, 1)])
+rotation = np.array([[cos_rz, -sin_rz, 0.0],
+                     [sin_rz,  cos_rz, 0.0],           <i># yaw applied</i>
+                     [0.0,     0.0,    1.0]])
+return local @ rotation.T + np.array([tx, ty, tz])</pre>
+  </div>
+
+  <p>A car is roughly 4 m long and 1.6 m wide, so swapping the axes distorts the box badly, and skipping yaw means a turning vehicle gets an axis-aligned box of the wrong shape. The old code never noticed because it never used the box.</p>
+
+  <h3>2.3 — Points behind the camera were projected anyway</h3>
+  <p>The old <code>create2D</code> returned <code>(0, 0)</code> when the depth was exactly zero and otherwise divided regardless of sign. A point <em>behind</em> the camera has negative depth and projects to a mathematically valid but physically meaningless pixel. The new <code>project_points</code> returns an explicit <code>in_front</code> mask, and <code>project_box</code> rejects a box when fewer than half its corners are in front of the camera. In the full cache build this discarded <b>98</b> boxes — genuinely unusable ones, rather than silently feeding garbage coordinates downstream.</p>
+
+  <h3>2.4 — One whole video was silently reading zeros</h3>
+  <p>Eight of the nine sequences store frames in <code>sequence_images/</code>. Video_1 nests them one level deeper, in <code>sequence_images/data/</code>. The old code hardcoded the shallow path, hit <code>os.path.exists() == False</code> for every frame, and took the silent fallback:</p>
+
+  <div class="code-pair">
+    <span class="code-cap">Old</span>
+<pre class="bad">if os.path.exists(img_path):
+    ...
+else:
+    <b>vis = np.zeros(self.extractor.feature_dim)   # every Video_1 frame landed here</b></pre>
+  </div>
+
+  <p><code>resolve_image_dir</code> now checks for the nested variant, and a missing image is logged rather than swallowed. This is a general principle worth stating: <em>a fallback that produces plausible-looking data is worse than a crash</em>, because it converts a loud failure into a quiet one.</p>
+
+  <h3>2.5 — Padding was indistinguishable from real motion</h3>
+  <p>Tracklets vary enormously in length. Measured:</p>
+
+  <div class="exhibit">
+    <span class="exhibit-label">Measured — tracklet lengths</span>
+<pre>total tracklets            293
+shorter than 32 frames     130   (44.4%)
+shortest                     1   frame
+longest                    361   frames</pre>
+  </div>
+
+  <p>The old code padded short sequences by repeating the final pose until it reached 32. For the single-frame tracklet, that produced 32 identical frames — and a recurrent model reading that sees an object holding perfectly still, which is a strong and entirely fictional signal. The new dataset returns a boolean <code>mask</code> marking real timesteps, the LSTM is run through <code>pack_padded_sequence</code> so it never consumes padding at all, and pooling is masked (<code>masked_mean</code>).</p>
+
+  <h3>2.6 — Features on wildly different scales</h3>
+  <p>The old feature vector concatenated raw geometry (measured range −30 to +93) directly onto unit-scale CNN activations, with no normalisation. Geometry statistics are now computed on <em>training folds only</em> — computing them over the whole dataset would leak test information into training — and eight derived motion channels (velocity, speed, acceleration, and their magnitudes) were added, since how fast something moves separates a pedestrian from a car far more sharply than where it is.</p>
+</section>
+
+<section class="part">
+  <div class="part-head">
+    <span class="part-num">Part 3 · Why neither notebook would run</span>
+    <h2>The find-and-replace that broke the code</h2>
+  </div>
+
+  <p>Someone ran a global find-and-replace across both notebooks — apparently expanding <code>ap</code> to <code>AveragePrecision</code>, <code>val</code> to <code>validation</code>, and <code>eval</code> to <code>Evalidationuate</code> — without restricting it to whole words. It rewrote the insides of unrelated identifiers.</p>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Corrupted</th><th>Should have been</th><th>Where</th><th>Effect</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="lose">.shAveragePrecisione</td><td>.shape</td><td>cells 6, 21</td><td>AttributeError</td></tr>
+        <tr><td class="lose">cmAveragePrecision=</td><td>cmap=</td><td>cell 12</td><td>TypeError</td></tr>
+        <tr><td class="lose">getConfig</td><td>get_config</td><td>cell 10</td><td>never called by Keras</td></tr>
+        <tr><td class="lose">history['validationAccuracy']</td><td>history['val_accuracy']</td><td>cell 11</td><td>KeyError</td></tr>
+        <tr><td class="lose">Evalidationuate</td><td>evaluate</td><td>MNIST</td><td>ran, but unreadable</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Note the third row. <code>getConfig</code> does not raise — Keras simply never finds a <code>get_config</code> method, so the custom layer silently loses its serialisation support. A corrupted name that <em>doesn't</em> crash is the more dangerous kind.</p>
+
+  <p>Three further errors were ordinary bugs rather than replace damage:</p>
+
+  <div class="verdict">
+    <span class="tag b">arity</span>
+    <span><code>Evalidationuate(DualBlockCNN, TEST_LOADER)</code> passes two arguments to a one-argument function. Two of the three MNIST models could never produce a result.</span>
+    <span class="tag b">arity</span>
+    <span><code>stage['stageName'](extractor)</code> passes an argument to <code>stage1FreezeBackbone()</code>, which takes none.</span>
+    <span class="tag b">api</span>
+    <span><code>classification_report(y, p, list(CLASS.values()), list(CLASS.keys()))</code> passes <code>labels</code> and <code>target_names</code> positionally; both are keyword-only in current scikit-learn.</span>
+  </div>
+
+  <h3>The stored outputs came from different code</h3>
+  <p>This is the detail that establishes the notebooks were edited after their last run. The saved outputs in <code>KITTI_Model.ipynb</code> print lines like <code>saving model to best_model_stage1.keras</code> and <code>[Stage 1] Backbone frozen — trainable backbone params: 0 / 26,799,296</code>. No cell in the committed source prints either string; the checkpoint path in the source is <code>bestModelStage{n}.keras</code>. Meanwhile <code>MNIST_Model.ipynb</code> had <em>no stored outputs at all</em> — every cell showed <code>execution_count: null</code> — yet a technical report quoted accuracy figures for all three of its models.</p>
+
+  <div class="note warn">
+    <span class="note-title">The lesson</span>
+    <p>A notebook's saved output is not evidence that the notebook produces that output. The two drift apart the moment you edit a cell without re-running it, and nothing in the format warns you. This is the strongest practical argument for moving logic into modules that a test can exercise.</p>
+  </div>
+</section>
+
+<section class="part">
+  <div class="part-head">
+    <span class="part-num">Part 4 · The experiment that could not have worked</span>
+    <h2>Three-stage fine-tuning that fine-tuned nothing</h2>
+  </div>
+
+  <p>The old notebook's centrepiece was a three-stage schedule: freeze the backbone, then unfreeze <code>layer4</code>, then <code>layer3 + layer4</code>. The report describes it in detail. It cannot have done anything, for a structural reason.</p>
+
+  <p>The backbone was PyTorch. The classifier was Keras. Between them sat a <code>.npy</code> file:</p>
+
+  <figure>
+    <svg viewBox="0 0 720 250" role="img" aria-label="In the old design a PyTorch backbone writes features to an npy file which a separate Keras head reads, so no gradient can reach the backbone. In the new design a single PyTorch graph lets gradients flow back into layer3 and layer4.">
+      <defs>
+        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+        </marker>
+        <marker id="arGrn2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#2c7a5b"/>
+        </marker>
+      </defs>
+
+      <text x="0" y="14" font-family="ui-monospace, monospace" font-size="11" fill="#b23a2b" letter-spacing="1.5">OLD — TWO FRAMEWORKS</text>
+
+      <rect x="0" y="30" width="126" height="46" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <text x="63" y="50" font-family="ui-monospace, monospace" font-size="10" fill="currentColor" text-anchor="middle">Faster R-CNN</text>
+      <text x="63" y="64" font-family="ui-monospace, monospace" font-size="10" fill="currentColor" text-anchor="middle">(PyTorch)</text>
+
+      <line x1="132" y1="53" x2="188" y2="53" stroke="currentColor" stroke-width="1.5" marker-end="url(#ar2)"/>
+
+      <rect x="194" y="30" width="112" height="46" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <text x="250" y="50" font-family="ui-monospace, monospace" font-size="10" fill="currentColor" text-anchor="middle">.npy on disk</text>
+      <text x="250" y="64" font-family="ui-monospace, monospace" font-size="10" fill="currentColor" text-anchor="middle">frozen array</text>
+
+      <line x1="312" y1="53" x2="368" y2="53" stroke="currentColor" stroke-width="1.5" marker-end="url(#ar2)"/>
+
+      <rect x="374" y="30" width="126" height="46" fill="none" stroke="currentColor" stroke-width="1.5"/>
+      <text x="437" y="50" font-family="ui-monospace, monospace" font-size="10" fill="currentColor" text-anchor="middle">BiLSTM head</text>
+      <text x="437" y="64" font-family="ui-monospace, monospace" font-size="10" fill="currentColor" text-anchor="middle">(Keras)</text>
+
+      <path d="M 437 88 L 437 106 L 63 106 L 63 84" fill="none" stroke="#b23a2b" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <line x1="238" y1="94" x2="262" y2="118" stroke="#b23a2b" stroke-width="2"/>
+      <line x1="262" y1="94" x2="238" y2="118" stroke="#b23a2b" stroke-width="2"/>
+      <text x="250" y="136" font-family="ui-monospace, monospace" font-size="10" fill="#b23a2b" text-anchor="middle">no gradient path exists</text>
+      <text x="560" y="53" font-family="ui-monospace, monospace" font-size="10" fill="#b23a2b">requires_grad = True</text>
+      <text x="560" y="68" font-family="ui-monospace, monospace" font-size="10" fill="#b23a2b">changes nothing</text>
+
+      <line x1="0" y1="158" x2="720" y2="158" stroke="currentColor" stroke-width="1" opacity="0.25"/>
+
+      <text x="0" y="184" font-family="ui-monospace, monospace" font-size="11" fill="#2c7a5b" letter-spacing="1.5">NEW — ONE GRAPH</text>
+
+      <rect x="0" y="196" width="126" height="40" fill="none" stroke="#2c7a5b" stroke-width="1.5"/>
+      <text x="63" y="212" font-family="ui-monospace, monospace" font-size="10" fill="currentColor" text-anchor="middle">r3d_18</text>
+      <text x="63" y="226" font-family="ui-monospace, monospace" font-size="10" fill="currentColor" text-anchor="middle">layer3 · layer4</text>
+
+      <line x1="132" y1="216" x2="368" y2="216" stroke="currentColor" stroke-width="1.5" marker-end="url(#ar2)"/>
+      <text x="250" y="208" font-family="ui-monospace, monospace" font-size="10" fill="currentColor" text-anchor="middle">tensors, in memory</text>
+
+      <rect x="374" y="196" width="126" height="40" fill="none" stroke="#2c7a5b" stroke-width="1.5"/>
+      <text x="437" y="220" font-family="ui-monospace, monospace" font-size="10" fill="currentColor" text-anchor="middle">temporal head</text>
+
+      <path d="M 437 190 L 437 176 L 63 176 L 63 190" fill="none" stroke="#2c7a5b" stroke-width="1.5" marker-end="url(#arGrn2)"/>
+      <text x="250" y="170" font-family="ui-monospace, monospace" font-size="10" fill="#2c7a5b" text-anchor="middle">gradients flow back</text>
+    </svg>
+    <figcaption>The old pipeline severed the computation graph at a file boundary. Setting <code>requires_grad</code> on the PyTorch backbone had no effect on a Keras model that had only ever seen a NumPy array.</figcaption>
+  </figure>
+
+  <p>There was a second, independent flaw in the same loop. The model object was created once, before the loop, and reused across all three stages with no reinitialisation:</p>
+
+  <div class="code-pair">
+    <span class="code-cap">Old — cell 19</span>
+<pre class="bad">model = constructModel()          # created ONCE, before the loop
+for stage in STAGE_CONFIG:
+    stage['stageName'](extractor)  <b># mutates a backbone that isn't in this graph</b>
+    model.compile(...)
+    history = model.fit(X_train, y_train, 32, 100, 1, callBacks, 0, (X_val, y_val))</pre>
+  </div>
+
+  <p>So "stage 2" was simply stage 1 training continued, and "stage 3" continued that. Any improvement across stages measured <em>more epochs</em>, not <em>more unfrozen layers</em>. The two effects were perfectly confounded.</p>
+
+  <p>In the rebuild, each stage constructs a fresh optimiser over a genuinely different parameter set at a stage-specific learning rate, and resumes from the previous stage's best checkpoint. The parameter counts are now observable:</p>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Stage</th><th>Unfrozen</th><th class="num">Trainable backbone params</th><th class="num">LR</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>head only</td><td class="num">0</td><td class="num">1e-3</td></tr>
+        <tr><td>2</td><td>layer4</td><td class="num">24,908,800</td><td class="num">1e-4</td></tr>
+        <tr><td>3</td><td>layer3 + layer4</td><td class="num">31,137,280</td><td class="num">3e-5</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>One subtlety worth internalising: freezing weights is not enough. A frozen BatchNorm layer left in <code>train()</code> mode keeps updating its running mean and variance, so the module keeps changing even though no gradient touches it. <code>R3DBackbone.train()</code> is overridden to hold frozen submodules in <code>eval()</code>, so a "frozen" stage is genuinely frozen.</p>
+</section>
+
+<section class="part">
+  <div class="part-head">
+    <span class="part-num">Part 5 · Making the name true</span>
+    <h2>An actual 3D ResNet</h2>
+  </div>
+
+  <p>The repository is called <em>3D-ResNet-Temporal-Stacking-LSTM</em>. There was no 3D ResNet in it. The visual branch was a 2D Faster R-CNN FPN applied to independent frames — every temporal claim in the architecture rested on the Conv1D and LSTM layers alone.</p>
+
+  <p>The rebuild uses <code>torchvision.models.video.r3d_18</code> with Kinetics-400 weights. Its convolutions are genuinely three-dimensional, so motion is captured inside the backbone rather than only after it.</p>
+
+  <p>Two design details matter:</p>
+
+  <p><b>Temporal resampling.</b> r3d_18 applies temporal stride 2 in layers 2, 3 and 4, so a 32-frame clip emerges from <code>layer4</code> with only 4 timesteps. Features are pooled spatially and then linearly interpolated back to 32 steps. This is what keeps the Temporal FPN's dilations of 1/2/4 corresponding to the 3/5/9-frame receptive fields the report claims — at 4 timesteps those numbers would be fiction.</p>
+
+  <p><b>Fusion.</b> The 512-channel visual stream is projected to 128, the 17-channel geometry stream is encoded to 64, and the two are concatenated to 192 channels before the temporal head, with masked timesteps zeroed on both branches.</p>
+
+  <details>
+    <summary>The five temporal heads, and why they exist</summary>
+    <p>The old report contained an ablation table comparing five architectures. None of them existed in the code. All five are now implemented in <code>src/lstm_head.py</code> behind one <code>build_head(name, channels)</code> factory, so the comparison is real and every variant sees identical data:</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Variant</th><th>What it tests</th><th class="num">Head params</th></tr></thead>
+        <tbody>
+          <tr><td>mean_pool_mlp</td><td>no temporal modelling at all</td><td class="num">25,349</td></tr>
+          <tr><td>conv1d_only</td><td>local convolution, no recurrence</td><td class="num">140,805</td></tr>
+          <tr><td>uni_lstm</td><td>recurrence without future context</td><td class="num">264,837</td></tr>
+          <tr><td>bilstm_no_fpn</td><td>bidirectional, no pyramid</td><td class="num">520,325</td></tr>
+          <tr><td>temporal_fpn_bilstm</td><td>the proposed model</td><td class="num">816,517</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <p>TensorFlow was dropped entirely. It was not an aesthetic choice: TensorFlow ≥ 2.11 has no GPU support on native Windows, which your own notebook output reported. PyTorch has CUDA on your RTX 3050. Consolidating on PyTorch is what makes end-to-end fine-tuning possible <em>and</em> puts it on the GPU.</p>
+</section>
+
+<section class="part">
+  <div class="part-head">
+    <span class="part-num">Part 6 · The measurement problem</span>
+    <h2>Why the old evaluation could not work</h2>
+  </div>
+
+  <p>Before any result can mean anything, the dataset has to be able to support the claim. Counted directly from the tracklet XML:</p>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Class</th><th class="num">Tracklets</th><th class="num">Share</th></tr></thead>
+      <tbody>
+        <tr><td>Car</td><td class="num">235</td><td class="num">80.2%</td></tr>
+        <tr><td>Van</td><td class="num">30</td><td class="num">10.2%</td></tr>
+        <tr><td>Pedestrian</td><td class="num">12</td><td class="num">4.1%</td></tr>
+        <tr><td>Cyclist</td><td class="num">9</td><td class="num">3.1%</td></tr>
+        <tr><td>Truck</td><td class="num">7</td><td class="num">2.4%</td></tr>
+        <tr><td><b>Total</b></td><td class="num"><b>293</b></td><td class="num">100%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Two consequences follow immediately.</p>
+
+  <p><b>First, always predicting "Car" scores 80%.</b> Any headline accuracy near 80% on this data is indistinguishable from a model that has learned nothing. The old run's classification report shows exactly this failure mode: recall 1.00 on Car, 0.00 on everything rare. The rebuild uses inverse-frequency class weighting so the loss cannot be minimised that way.</p>
+
+  <p><b>Second, the old test split could not measure three of the five classes.</b> The old protocol tested on Video_13 alone — 27 tracklets, containing 22 Cars, 4 Vans, 1 Truck, and <em>zero</em> Pedestrians and Cyclists. The published "weighted mAP 0.8549" was computed across five classes of which two had no positive examples at all, scoring them 0.0 and folding those zeros into the average.</p>
+
+  <div class="note warn">
+    <span class="note-title">Why this matters more than it looks</span>
+    <p>Reporting 0.0 for a class that is absent from the test set describes a <em>gap in the data</em> as though it were a <em>failure of the model</em>. The two are not the same, and averaging them together produces a number that answers no question.</p>
+  </div>
+
+  <p>The fix is twofold. <code>per_class_average_precision</code> now returns <code>None</code>, not 0.0, when a class has no positive example, and the headline protocol is <b>leave-one-video-out cross-validation</b>: each of the nine sequences takes a turn as the test fold, and results are reported as a mean with a standard deviation across folds, with predictions pooled so that every one of the 293 tracklets is predicted exactly once by a model that never saw it.</p>
+</section>
+
+<section class="part">
+  <div class="part-head">
+    <span class="part-num">Part 7 · What the rebuilt pipeline actually scores</span>
+    <h2>Real numbers, and how to read them honestly</h2>
+  </div>
+
+  <p>Every figure below was produced by a run in this session and is stored in <code>runs/ablation.json</code>. Nine folds, all five heads, identical protocol.</p>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Head</th><th class="num">Macro F1 (fold mean ± sd)</th><th class="num">Pooled acc</th><th class="num">Pooled macro F1</th><th class="num">Weighted mAP</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>mean_pool_mlp</td><td class="num">0.743 ± 0.166</td><td class="num">0.904</td><td class="num">0.752</td><td class="num win">0.941</td></tr>
+        <tr><td>conv1d_only</td><td class="num lose">0.722 ± 0.187</td><td class="num">0.891</td><td class="num">0.717</td><td class="num">0.911</td></tr>
+        <tr><td>uni_lstm</td><td class="num">0.829 ± 0.136</td><td class="num win">0.925</td><td class="num">0.780</td><td class="num">0.938</td></tr>
+        <tr><td>bilstm_no_fpn</td><td class="num">0.807 ± 0.169</td><td class="num">0.918</td><td class="num win">0.823</td><td class="num">0.936</td></tr>
+        <tr><td>temporal_fpn_bilstm</td><td class="num win">0.847 ± 0.149</td><td class="num">0.922</td><td class="num">0.806</td><td class="num">0.931</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>The proposed model does come first on the headline metric — fold-mean macro F1 of <b>0.847</b>. But I want you to read the rest of that table carefully, because the honest conclusion is not "the proposed architecture wins".</p>
+
+  <div class="exhibit is-broken">
+    <span class="exhibit-label">The result you should not overclaim</span>
+    <ul>
+      <li>The standard deviation (<b>±0.149</b>) is larger than the gap between first and second place (0.847 vs 0.829 = <b>0.018</b>). The two are indistinguishable at this sample size.</li>
+      <li><b>Every metric picks a different winner.</b> Fold-mean macro F1 → the proposed model. Pooled accuracy → uni_lstm. Pooled macro F1 → bilstm_no_fpn. Weighted mAP → mean_pool_mlp, the variant with no temporal modelling whatsoever.</li>
+      <li><code>conv1d_only</code> scores <em>below</em> <code>mean_pool_mlp</code>, which contradicts the ordering the old report asserted.</li>
+    </ul>
+  </div>
+
+  <p>With 7 Trucks and 9 Cyclists in the entire dataset, a single fold can contain one Truck. Getting it right or wrong moves that fold's macro F1 by a large amount, and nine such folds cannot resolve differences of 0.02. The defensible claim is: <b>all five heads land in the same band, and this dataset cannot separate them.</b> Claiming the Temporal FPN is responsible for a specific gain would repeat exactly the error the old report made — it just would not be as large an error.</p>
+
+  <h3>MNIST</h3>
+  <p>The MNIST study is now runnable and was executed end to end. Unlike the KITTI half, its old reported numbers were roughly right — but the parameter counts were not, and the report contradicted itself.</p>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Model</th><th class="num">Params</th><th class="num">Val acc</th><th class="num">Held-out</th><th class="num">Official test</th><th class="num">Epochs</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>ShallowCNN</td><td class="num">804,554</td><td class="num">98.64%</td><td class="num">98.58%</td><td class="num">98.55%</td><td class="num">17</td></tr>
+        <tr><td>DualBlockCNN</td><td class="num">825,162</td><td class="num">99.31%</td><td class="num">99.31%</td><td class="num">99.18%</td><td class="num">20</td></tr>
+        <tr><td>DeepRegularisedCNN</td><td class="num">437,738</td><td class="num">99.54%</td><td class="num">99.54%</td><td class="num win">99.53%</td><td class="num">17</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Three things to note. The old report's Table 1 said Model C scored <b>99.42%</b> while its prose said <b>99.3%</b> twice — the measured figure is <b>99.53%</b>. The old report estimated Model C at "~630 K" parameters; it is actually <b>437,738</b>, fewer than either shallower model, because three pooling stages shrink the feature map to 3×3 before the dense layer. And "official test" is a genuinely new column: the old code loaded the 10,000-image MNIST test set into a variable named <code>test</code> and then never used it, computing its "test accuracy" on a slice of the training data instead.</p>
+</section>
+
+<section class="part">
+  <div class="part-head">
+    <span class="part-num">Part 8 · Documentation</span>
+    <h2>The reports describe software that never existed</h2>
+  </div>
+
+  <p>This section is uncomfortable but necessary. The technical report's Results section opens by conceding, in its own words, that the metrics "are illustrative of the expected performance profile of this architecture class" — that is, they were not measured.</p>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Report claims</th><th>Reality</th></tr></thead>
+      <tbody>
+        <tr><td>91.7% accuracy, 87.4% mAP, 84.2% macro F1</td><td class="lose">never measured</td></tr>
+        <tr><td>confusion matrix over ~2,100 samples</td><td class="lose">test split is 27 samples</td></tr>
+        <tr><td>5-variant ablation table</td><td class="lose">no ablation in the code</td></tr>
+        <tr><td>"cropped around the projected 2D position"</td><td class="lose">whole frame; never cropped</td></tr>
+        <tr><td>1024-D visual features, 32×1033 input</td><td class="lose">256-D, 32×265</td></tr>
+        <tr><td>splits: 9+10 / 11+12 / 13</td><td class="lose">1,2,3,4,9,10,11 / 12 / 13</td></tr>
+        <tr><td><code>loader_to_numpy</code> DataLoader bridge</td><td class="lose">deleted from the code</td></tr>
+        <tr><td>Huang et al. (2021), sparse LSTM</td><td class="lose">listed as TimeSformer in references</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>For context, the actual old run produced 88.89% accuracy and macro F1 of <b>0.40</b> on 27 samples — against a claimed 84.2% macro F1. The gap between 0.40 and 0.84 is the distance between "the minority classes all failed" and "the model works".</p>
+
+  <div class="note">
+    <span class="note-title">Status</span>
+    <p>The reports are <b>not yet rewritten</b> — deliberately. Now that the ablation and MNIST runs have finished, the measured numbers in Part 7 are what will replace them. Writing them earlier would have meant swapping one set of unverified figures for another.</p>
+  </div>
+</section>
+
+<section class="part">
+  <div class="part-head">
+    <span class="part-num">Part 9 · Engineering</span>
+    <h2>Structure, reproducibility, repository</h2>
+  </div>
+
+  <p>The README documented a <code>src/</code> layout — <code>dataset.py</code>, <code>model_3dresnet.py</code>, <code>lstm_head.py</code>, <code>train.py</code>, <code>utils.py</code> — that did not exist. Rather than change the README to match reality, the code was written to match the README.</p>
+
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>File</th><th>Responsibility</th></tr></thead>
+      <tbody>
+        <tr><td>src/config.py</td><td>paths, class map, hyperparameters, seed</td></tr>
+        <tr><td>src/calibration.py</td><td>calibration parsing, projection, rotated box corners</td></tr>
+        <tr><td>src/dataset.py</td><td>XML parsing, crop cache, masked Dataset</td></tr>
+        <tr><td>src/model_3dresnet.py</td><td>r3d_18 backbone, staged freezing, fusion</td></tr>
+        <tr><td>src/lstm_head.py</td><td>Temporal FPN, BiLSTM, five ablation heads</td></tr>
+        <tr><td>src/train.py</td><td>training loops, cross-validation, CLI</td></tr>
+        <tr><td>src/evaluate.py</td><td>metrics, confusion matrices, curves</td></tr>
+        <tr><td>src/mnist.py</td><td>the separate MNIST study</td></tr>
+        <tr><td>src/utils.py</td><td>seeding, logging, checkpoints</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>The notebooks moved to <code>notebooks/</code> and became thin drivers that call the package, so the logic they demonstrate is the same logic a test can exercise.</p>
+
+  <h3>Repository hygiene</h3>
+  <div class="verdict">
+    <span class="tag f">419 → 41</span>
+    <span>tracked files. 378 of the original 419 were <code>docs/node_modules</code>, checked into git.</span>
+    <span class="tag f">19.6 MB</span>
+    <span>of embedded notebook output removed by stripping and rewriting.</span>
+    <span class="tag f">pinned</span>
+    <span><code>requirements.txt</code> now exists, so the README's install command works. It documents the CUDA 11.8 index URL that <code>torch==2.7.1+cu118</code> requires.</span>
+  </div>
+
+  <p>Git history was <em>not</em> rewritten. Purging <code>node_modules</code> from history would shrink the 45 MB <code>.git</code> directory, but it rewrites commits and requires a force-push — that is your call to make, not a change to slip into a refactor.</p>
+
+  <h3>Two operational notes</h3>
+  <p>The Kinetics-400 weight download failed an integrity check on first attempt — a truncated transfer. It was re-fetched and the SHA-256 prefix verified as <code>b3b3357e</code> before use. Separately, rather than wait on a heavily throttled MNIST download, the loader now reads the IDX files already bundled in <code>data/archive/</code>, so the MNIST study needs no network at all.</p>
+</section>
+
+<section class="part">
+  <div class="part-head">
+    <span class="part-num">Part 10 · Running it</span>
+    <h2>Commands, and what each one costs</h2>
+  </div>
+
+<pre># one-time: build the object-crop cache (~100 s, all nine sequences)
+python -c "from src.dataset import build_crop_cache; build_crop_cache(overwrite=True)"
+
+python -m src.train --mode smoke-test   # one short fold; verifies shapes and VRAM
+python -m src.train --mode cv           # leave-one-video-out, headline result
+python -m src.train --mode ablation     # all five heads x 9 folds
+python -m src.train --mode end2end      # staged fine-tuning, backbone unfrozen
+python -m src.mnist                     # the MNIST study</pre>
+
+  <p><code>cv</code> and <code>ablation</code> train on precomputed frozen-backbone features, which is what makes a 45-fold sweep practical. <code>end2end</code> is the expensive path: it unfreezes the backbone and enables augmentation. The smoke test measured <b>0.63 GB</b> peak VRAM at batch size 4, so there is substantial headroom on a 6 GB card.</p>
+
+  <h3>Verification you can run yourself</h3>
+  <div class="verdict">
+    <span class="tag f">crop</span>
+    <span>unique descriptors per split must equal tracklet count, not video count. Asserted in the KITTI notebook.</span>
+    <span class="tag f">counts</span>
+    <span>293 tracklets, 12,489 frames, class split 235/30/12/9/7.</span>
+    <span class="tag f">align</span>
+    <span>a tracklet with <code>first_frame = 8</code> must read image <code>0000000008.png</code> at index 0.</span>
+  </div>
+</section>
+
+<section class="part">
+  <div class="part-head">
+    <span class="part-num">Part 11 · Honest status</span>
+    <h2>What is not done</h2>
+  </div>
+
+  <ul>
+    <li><b>The technical reports are not rewritten.</b> The measured numbers now exist; folding them in, with the correct methodology description, is the next step.</li>
+    <li><b>End-to-end fine-tuning has not been run to completion.</b> Only the smoke test has exercised that path. The Part 7 results all come from the frozen-backbone route, which is stated rather than glossed.</li>
+    <li><b>Git history still contains <code>node_modules</code>.</b> Awaiting your decision on a force-push.</li>
+    <li><b>Untracked files left alone:</b> <code>Task1.txt</code>, <code>Task2.txt</code> (stale dumps of the old broken notebooks) and several <code>docs/</code> assets, all untracked before this work began.</li>
+  </ul>
+
+  <div class="note">
+    <span class="note-title">The thread running through all of it</span>
+    <p>Every serious defect here shared one property: it failed <em>quietly</em>. A missing crop still produced a feature vector. A missing image still produced zeros. A frozen backbone still produced a training curve. An absent class still produced a number. The rebuild's central change is not the 3D ResNet — it is that these paths now either assert, log, mask, or return <code>None</code>, so the next silent failure has somewhere to become loud.</p>
+  </div>
+</section>
+
+<hr class="end">
+<p class="closing">Branch <code>rebuild/3d-resnet-pipeline</code> · commit <code>e7144a4</code> · figures in <code>docs/Visualisations/</code> · raw results in <code>runs/ablation.json</code> and <code>runs/mnist.json</code>.</p>
+
+</div>
+</body>
+</html>

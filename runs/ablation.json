@@ -1,0 +1,1112 @@
+{
+  "mean_pool_mlp": {
+    "folds": [
+      {
+        "n": 14,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "classes_present": [
+          "Car",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": null,
+          "Truck": null,
+          "Pedestrian": null,
+          "Cyclist": 1.0
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_1"
+      },
+      {
+        "n": 3,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "classes_present": [
+          "Car",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": null,
+          "Truck": null,
+          "Pedestrian": null,
+          "Cyclist": 1.0
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_2"
+      },
+      {
+        "n": 62,
+        "accuracy": 0.9354838709677419,
+        "macro_f1": 0.6597859327217125,
+        "weighted_f1": 0.933017658084246,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Pedestrian",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 0.9993386243386242,
+          "Van": 0.5,
+          "Truck": null,
+          "Pedestrian": 1.0,
+          "Cyclist": 0.8333333333333333
+        },
+        "macro_map": 0.8331679894179893,
+        "weighted_map": 0.9779185867895543,
+        "video": "Video_3"
+      },
+      {
+        "n": 97,
+        "accuracy": 0.9381443298969072,
+        "macro_f1": 0.7220959595959595,
+        "weighted_f1": 0.9489065916900968,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck",
+          "Pedestrian"
+        ],
+        "average_precision": {
+          "Car": 0.9986843671471575,
+          "Van": 0.626984126984127,
+          "Truck": 1.0,
+          "Pedestrian": 1.0,
+          "Cyclist": null
+        },
+        "macro_map": 0.9064171235328211,
+        "weighted_map": 0.9872562995572103,
+        "video": "Video_4"
+      },
+      {
+        "n": 15,
+        "accuracy": 0.8666666666666667,
+        "macro_f1": 0.7619047619047619,
+        "weighted_f1": 0.8761904761904763,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": 0.8333333333333333,
+          "Truck": 1.0,
+          "Pedestrian": null,
+          "Cyclist": null
+        },
+        "macro_map": 0.9444444444444443,
+        "weighted_map": 0.9777777777777777,
+        "video": "Video_9"
+      },
+      {
+        "n": 8,
+        "accuracy": 0.875,
+        "macro_f1": 0.4666666666666667,
+        "weighted_f1": 0.8166666666666667,
+        "classes_present": [
+          "Car",
+          "Van"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": 1.0,
+          "Truck": null,
+          "Pedestrian": null,
+          "Cyclist": null
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_10"
+      },
+      {
+        "n": 47,
+        "accuracy": 0.8085106382978723,
+        "macro_f1": 0.8053679653679653,
+        "weighted_f1": 0.7868840379478678,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck",
+          "Pedestrian",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 0.9641184081222031,
+          "Van": 0.9225637325637326,
+          "Truck": 1.0,
+          "Pedestrian": 0.9166666666666665,
+          "Cyclist": 0.75
+        },
+        "macro_map": 0.9106697614705205,
+        "weighted_map": 0.9394794595666653,
+        "video": "Video_11"
+      },
+      {
+        "n": 20,
+        "accuracy": 0.85,
+        "macro_f1": 0.5925925925925926,
+        "weighted_f1": 0.825925925925926,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck",
+          "Pedestrian",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 0.9999999999999998,
+          "Van": 0.8055555555555556,
+          "Truck": 0.5,
+          "Pedestrian": 1.0,
+          "Cyclist": 1.0
+        },
+        "macro_map": 0.861111111111111,
+        "weighted_map": 0.9458333333333332,
+        "video": "Video_12"
+      },
+      {
+        "n": 27,
+        "accuracy": 0.8888888888888888,
+        "macro_f1": 0.6743961352657005,
+        "weighted_f1": 0.8633387010198605,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck"
+        ],
+        "average_precision": {
+          "Car": 0.9439232737927807,
+          "Van": 0.65625,
+          "Truck": 1.0,
+          "Pedestrian": null,
+          "Cyclist": null
+        },
+        "macro_map": 0.8667244245975936,
+        "weighted_map": 0.9033819267941177,
+        "video": "Video_13"
+      }
+    ],
+    "macro_f1_mean": 0.7425344460128177,
+    "macro_f1_std": 0.1657956412545278,
+    "accuracy_mean": 0.9069660438575641,
+    "accuracy_std": 0.06236740094419627,
+    "pooled": {
+      "n": 293,
+      "accuracy": 0.9044368600682594,
+      "macro_f1": 0.7519044964697138,
+      "weighted_f1": 0.8979681037664418,
+      "classes_present": [
+        "Car",
+        "Van",
+        "Truck",
+        "Pedestrian",
+        "Cyclist"
+      ],
+      "average_precision": {
+        "Car": 0.9839342358808267,
+        "Van": 0.6711868209034353,
+        "Truck": 0.7580197580197581,
+        "Pedestrian": 0.9269480519480521,
+        "Cyclist": 0.8673721340388008
+      },
+      "macro_map": 0.8414922001581745,
+      "weighted_map": 0.940600731040824
+    }
+  },
+  "conv1d_only": {
+    "folds": [
+      {
+        "n": 14,
+        "accuracy": 0.8571428571428571,
+        "macro_f1": 0.8115942028985508,
+        "weighted_f1": 0.9151138716356109,
+        "classes_present": [
+          "Car",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": null,
+          "Truck": null,
+          "Pedestrian": null,
+          "Cyclist": 1.0
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_1"
+      },
+      {
+        "n": 3,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "classes_present": [
+          "Car",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": null,
+          "Truck": null,
+          "Pedestrian": null,
+          "Cyclist": 1.0
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_2"
+      },
+      {
+        "n": 62,
+        "accuracy": 0.9354838709677419,
+        "macro_f1": 0.6342592592592592,
+        "weighted_f1": 0.9336917562724015,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Pedestrian",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 0.9993386243386242,
+          "Van": 0.5833333333333333,
+          "Truck": null,
+          "Pedestrian": 1.0,
+          "Cyclist": 0.8333333333333333
+        },
+        "macro_map": 0.8540013227513226,
+        "weighted_map": 0.9806067588325651,
+        "video": "Video_3"
+      },
+      {
+        "n": 97,
+        "accuracy": 0.9175257731958762,
+        "macro_f1": 0.723330351818724,
+        "weighted_f1": 0.9382814180944127,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck",
+          "Pedestrian"
+        ],
+        "average_precision": {
+          "Car": 0.9991198826188507,
+          "Van": 0.35555555555555557,
+          "Truck": 0.5303030303030303,
+          "Pedestrian": 1.0,
+          "Cyclist": null
+        },
+        "macro_map": 0.7212446171193592,
+        "weighted_map": 0.9695767245396951,
+        "video": "Video_4"
+      },
+      {
+        "n": 15,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": 1.0,
+          "Truck": 1.0,
+          "Pedestrian": null,
+          "Cyclist": null
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_9"
+      },
+      {
+        "n": 8,
+        "accuracy": 0.875,
+        "macro_f1": 0.4666666666666667,
+        "weighted_f1": 0.8166666666666667,
+        "classes_present": [
+          "Car",
+          "Van"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": 1.0,
+          "Truck": null,
+          "Pedestrian": null,
+          "Cyclist": null
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_10"
+      },
+      {
+        "n": 47,
+        "accuracy": 0.8085106382978723,
+        "macro_f1": 0.7416391518086434,
+        "weighted_f1": 0.7879178160461967,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck",
+          "Pedestrian",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 0.9223664466276342,
+          "Van": 0.938320764203117,
+          "Truck": 1.0,
+          "Pedestrian": 1.0,
+          "Cyclist": 1.0
+        },
+        "macro_map": 0.9721374421661503,
+        "weighted_map": 0.9373689164971328,
+        "video": "Video_11"
+      },
+      {
+        "n": 20,
+        "accuracy": 0.75,
+        "macro_f1": 0.44597701149425284,
+        "weighted_f1": 0.6827586206896552,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck",
+          "Pedestrian",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 0.9662564999103458,
+          "Van": 0.5317460317460317,
+          "Truck": 1.0,
+          "Pedestrian": 0.5625,
+          "Cyclist": 1.0
+        },
+        "macro_map": 0.8121005063312754,
+        "weighted_map": 0.8640786297036296,
+        "video": "Video_12"
+      },
+      {
+        "n": 27,
+        "accuracy": 0.8888888888888888,
+        "macro_f1": 0.6743961352657005,
+        "weighted_f1": 0.8633387010198605,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck"
+        ],
+        "average_precision": {
+          "Car": 0.8492635422821487,
+          "Van": 0.487736900780379,
+          "Truck": 1.0,
+          "Pedestrian": null,
+          "Cyclist": null
+        },
+        "macro_map": 0.7790001476875092,
+        "weighted_map": 0.80128687160477,
+        "video": "Video_13"
+      }
+    ],
+    "macro_f1_mean": 0.7219847532457553,
+    "macro_f1_std": 0.18688408529790446,
+    "accuracy_mean": 0.892505780943693,
+    "accuracy_std": 0.07782907393074559,
+    "pooled": {
+      "n": 293,
+      "accuracy": 0.8907849829351536,
+      "macro_f1": 0.7169327731092437,
+      "weighted_f1": 0.8855515243640119,
+      "classes_present": [
+        "Car",
+        "Van",
+        "Truck",
+        "Pedestrian",
+        "Cyclist"
+      ],
+      "average_precision": {
+        "Car": 0.9638033155807098,
+        "Van": 0.5459036961342797,
+        "Truck": 0.7727743271221532,
+        "Pedestrian": 0.9029190207156309,
+        "Cyclist": 0.8763057929724598
+      },
+      "macro_map": 0.8123412305050467,
+      "weighted_map": 0.9112699342003069
+    }
+  },
+  "uni_lstm": {
+    "folds": [
+      {
+        "n": 14,
+        "accuracy": 0.9285714285714286,
+        "macro_f1": 0.9782608695652174,
+        "weighted_f1": 0.9627329192546584,
+        "classes_present": [
+          "Car",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": null,
+          "Truck": null,
+          "Pedestrian": null,
+          "Cyclist": 1.0
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_1"
+      },
+      {
+        "n": 3,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "classes_present": [
+          "Car",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": null,
+          "Truck": null,
+          "Pedestrian": null,
+          "Cyclist": 1.0
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_2"
+      },
+      {
+        "n": 62,
+        "accuracy": 0.9516129032258065,
+        "macro_f1": 0.80083857442348,
+        "weighted_f1": 0.9548928112531279,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Pedestrian",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 0.9999999999999999,
+          "Van": 0.75,
+          "Truck": null,
+          "Pedestrian": 1.0,
+          "Cyclist": 1.0
+        },
+        "macro_map": 0.9375,
+        "weighted_map": 0.9919354838709676,
+        "video": "Video_3"
+      },
+      {
+        "n": 97,
+        "accuracy": 0.9484536082474226,
+        "macro_f1": 0.7374293785310735,
+        "weighted_f1": 0.9559263789387851,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck",
+          "Pedestrian"
+        ],
+        "average_precision": {
+          "Car": 0.9961946101219916,
+          "Van": 0.5344827586206896,
+          "Truck": 0.8333333333333333,
+          "Pedestrian": 1.0,
+          "Cyclist": null
+        },
+        "macro_map": 0.8410026755190037,
+        "weighted_map": 0.978674590138,
+        "video": "Video_4"
+      },
+      {
+        "n": 15,
+        "accuracy": 0.9333333333333333,
+        "macro_f1": 0.8222222222222223,
+        "weighted_f1": 0.9288888888888889,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": 1.0,
+          "Truck": 1.0,
+          "Pedestrian": null,
+          "Cyclist": null
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_9"
+      },
+      {
+        "n": 8,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "classes_present": [
+          "Car",
+          "Van"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": 1.0,
+          "Truck": null,
+          "Pedestrian": null,
+          "Cyclist": null
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_10"
+      },
+      {
+        "n": 47,
+        "accuracy": 0.8723404255319149,
+        "macro_f1": 0.8495430495430496,
+        "weighted_f1": 0.8673052715605907,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck",
+          "Pedestrian",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 0.9775437802867945,
+          "Van": 0.9365871944819313,
+          "Truck": 1.0,
+          "Pedestrian": 0.8055555555555556,
+          "Cyclist": 0.75
+        },
+        "macro_map": 0.8939373060648563,
+        "weighted_map": 0.944289635560687,
+        "video": "Video_11"
+      },
+      {
+        "n": 20,
+        "accuracy": 0.85,
+        "macro_f1": 0.5999999999999999,
+        "weighted_f1": 0.85,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck",
+          "Pedestrian",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 0.9999999999999998,
+          "Van": 0.7555555555555555,
+          "Truck": 0.5,
+          "Pedestrian": 0.8333333333333333,
+          "Cyclist": 1.0
+        },
+        "macro_map": 0.8177777777777777,
+        "weighted_map": 0.9216666666666665,
+        "video": "Video_12"
+      },
+      {
+        "n": 27,
+        "accuracy": 0.8888888888888888,
+        "macro_f1": 0.6743961352657005,
+        "weighted_f1": 0.8633387010198605,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck"
+        ],
+        "average_precision": {
+          "Car": 0.9689534668851747,
+          "Van": 0.5825757575757575,
+          "Truck": 1.0,
+          "Pedestrian": null,
+          "Cyclist": null
+        },
+        "macro_map": 0.8505097414869773,
+        "weighted_map": 0.9128621963621065,
+        "video": "Video_13"
+      }
+    ],
+    "macro_f1_mean": 0.8291878032834159,
+    "macro_f1_std": 0.136116798092393,
+    "accuracy_mean": 0.9303556208665328,
+    "accuracy_std": 0.04947998131619541,
+    "pooled": {
+      "n": 293,
+      "accuracy": 0.9249146757679181,
+      "macro_f1": 0.7797789754477653,
+      "weighted_f1": 0.9243054359464872,
+      "classes_present": [
+        "Car",
+        "Van",
+        "Truck",
+        "Pedestrian",
+        "Cyclist"
+      ],
+      "average_precision": {
+        "Car": 0.9837557975611786,
+        "Van": 0.694631467894326,
+        "Truck": 0.6131021999443051,
+        "Pedestrian": 0.9130230880230882,
+        "Cyclist": 0.8488536155202824
+      },
+      "macro_map": 0.810673233788636,
+      "weighted_map": 0.9382567626596467
+    }
+  },
+  "bilstm_no_fpn": {
+    "folds": [
+      {
+        "n": 14,
+        "accuracy": 0.9285714285714286,
+        "macro_f1": 0.9782608695652174,
+        "weighted_f1": 0.9627329192546584,
+        "classes_present": [
+          "Car",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": null,
+          "Truck": null,
+          "Pedestrian": null,
+          "Cyclist": 1.0
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_1"
+      },
+      {
+        "n": 3,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "classes_present": [
+          "Car",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": null,
+          "Truck": null,
+          "Pedestrian": null,
+          "Cyclist": 1.0
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_2"
+      },
+      {
+        "n": 62,
+        "accuracy": 0.9354838709677419,
+        "macro_f1": 0.7846573208722741,
+        "weighted_f1": 0.9486986232539443,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Pedestrian",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 0.9989956888105035,
+          "Van": 0.75,
+          "Truck": null,
+          "Pedestrian": 1.0,
+          "Cyclist": 0.8333333333333333
+        },
+        "macro_map": 0.8955822555359592,
+        "weighted_map": 0.9856844171360299,
+        "video": "Video_3"
+      },
+      {
+        "n": 97,
+        "accuracy": 0.9278350515463918,
+        "macro_f1": 0.7427745664739884,
+        "weighted_f1": 0.9446159346880401,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck",
+          "Pedestrian"
+        ],
+        "average_precision": {
+          "Car": 0.9997489093689069,
+          "Van": 0.34920634920634924,
+          "Truck": 0.8333333333333333,
+          "Pedestrian": 0.7666666666666666,
+          "Cyclist": null
+        },
+        "macro_map": 0.737238814643814,
+        "weighted_map": 0.9689890582280251,
+        "video": "Video_4"
+      },
+      {
+        "n": 15,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": 1.0,
+          "Truck": 1.0,
+          "Pedestrian": null,
+          "Cyclist": null
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_9"
+      },
+      {
+        "n": 8,
+        "accuracy": 0.875,
+        "macro_f1": 0.4666666666666667,
+        "weighted_f1": 0.8166666666666667,
+        "classes_present": [
+          "Car",
+          "Van"
+        ],
+        "average_precision": {
+          "Car": 0.9821428571428572,
+          "Van": 1.0,
+          "Truck": null,
+          "Pedestrian": null,
+          "Cyclist": null
+        },
+        "macro_map": 0.9910714285714286,
+        "weighted_map": 0.984375,
+        "video": "Video_10"
+      },
+      {
+        "n": 47,
+        "accuracy": 0.9148936170212766,
+        "macro_f1": 0.8949019607843137,
+        "weighted_f1": 0.9178139340842719,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck",
+          "Pedestrian",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 0.9652208614483363,
+          "Van": 0.8872597881421411,
+          "Truck": 1.0,
+          "Pedestrian": 1.0,
+          "Cyclist": 1.0
+        },
+        "macro_map": 0.9704961299180954,
+        "weighted_map": 0.9447795578678482,
+        "video": "Video_11"
+      },
+      {
+        "n": 20,
+        "accuracy": 0.8,
+        "macro_f1": 0.7244444444444443,
+        "weighted_f1": 0.7877777777777778,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck",
+          "Pedestrian",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 0.9585641922180381,
+          "Van": 0.5,
+          "Truck": 1.0,
+          "Pedestrian": 0.75,
+          "Cyclist": 1.0
+        },
+        "macro_map": 0.8417128384436076,
+        "weighted_map": 0.8730667249417248,
+        "video": "Video_12"
+      },
+      {
+        "n": 27,
+        "accuracy": 0.8888888888888888,
+        "macro_f1": 0.6743961352657005,
+        "weighted_f1": 0.8633387010198605,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck"
+        ],
+        "average_precision": {
+          "Car": 0.972999416890143,
+          "Van": 0.675595238095238,
+          "Truck": 1.0,
+          "Pedestrian": null,
+          "Cyclist": null
+        },
+        "macro_map": 0.882864884995127,
+        "weighted_map": 0.9299395601468184,
+        "video": "Video_13"
+      }
+    ],
+    "macro_f1_mean": 0.8073446626747339,
+    "macro_f1_std": 0.16878785340653465,
+    "accuracy_mean": 0.918963650777303,
+    "accuracy_std": 0.058294194379244456,
+    "pooled": {
+      "n": 293,
+      "accuracy": 0.9180887372013652,
+      "macro_f1": 0.8232156669473136,
+      "weighted_f1": 0.920029623875324,
+      "classes_present": [
+        "Car",
+        "Van",
+        "Truck",
+        "Pedestrian",
+        "Cyclist"
+      ],
+      "average_precision": {
+        "Car": 0.9872907936417483,
+        "Van": 0.6456455966376655,
+        "Truck": 0.6174603174603175,
+        "Pedestrian": 0.9244505494505496,
+        "Cyclist": 0.8284220856801503
+      },
+      "macro_map": 0.8006538685740863,
+      "weighted_map": 0.9360209282992866
+    }
+  },
+  "temporal_fpn_bilstm": {
+    "folds": [
+      {
+        "n": 14,
+        "accuracy": 0.9285714285714286,
+        "macro_f1": 0.9782608695652174,
+        "weighted_f1": 0.9627329192546584,
+        "classes_present": [
+          "Car",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": null,
+          "Truck": null,
+          "Pedestrian": null,
+          "Cyclist": 1.0
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_1"
+      },
+      {
+        "n": 3,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "classes_present": [
+          "Car",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": null,
+          "Truck": null,
+          "Pedestrian": null,
+          "Cyclist": 1.0
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_2"
+      },
+      {
+        "n": 62,
+        "accuracy": 0.9516129032258065,
+        "macro_f1": 0.6953703703703704,
+        "weighted_f1": 0.9387096774193548,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Pedestrian",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 0.9951639618730234,
+          "Van": 1.0,
+          "Truck": null,
+          "Pedestrian": 1.0,
+          "Cyclist": 0.5769230769230769
+        },
+        "macro_map": 0.8930217596990251,
+        "weighted_map": 0.9821403241127326,
+        "video": "Video_3"
+      },
+      {
+        "n": 97,
+        "accuracy": 0.9072164948453608,
+        "macro_f1": 0.7651583710407239,
+        "weighted_f1": 0.9312870271026729,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck",
+          "Pedestrian"
+        ],
+        "average_precision": {
+          "Car": 0.9990954794363107,
+          "Van": 0.4843304843304843,
+          "Truck": 1.0,
+          "Pedestrian": 1.0,
+          "Cyclist": null
+        },
+        "macro_map": 0.8708564909416987,
+        "weighted_map": 0.9832215373486919,
+        "video": "Video_4"
+      },
+      {
+        "n": 15,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": 1.0,
+          "Truck": 1.0,
+          "Pedestrian": null,
+          "Cyclist": null
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_9"
+      },
+      {
+        "n": 8,
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_f1": 1.0,
+        "classes_present": [
+          "Car",
+          "Van"
+        ],
+        "average_precision": {
+          "Car": 1.0,
+          "Van": 1.0,
+          "Truck": null,
+          "Pedestrian": null,
+          "Cyclist": null
+        },
+        "macro_map": 1.0,
+        "weighted_map": 1.0,
+        "video": "Video_10"
+      },
+      {
+        "n": 47,
+        "accuracy": 0.8936170212765957,
+        "macro_f1": 0.7168686868686869,
+        "weighted_f1": 0.8758542875564151,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck",
+          "Pedestrian",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 0.9672973134815779,
+          "Van": 0.947089947089947,
+          "Truck": 1.0,
+          "Pedestrian": 0.5333333333333333,
+          "Cyclist": 0.75
+        },
+        "macro_map": 0.8395441187809716,
+        "weighted_map": 0.9245974331248984,
+        "video": "Video_11"
+      },
+      {
+        "n": 20,
+        "accuracy": 0.85,
+        "macro_f1": 0.5925925925925926,
+        "weighted_f1": 0.825925925925926,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck",
+          "Pedestrian",
+          "Cyclist"
+        ],
+        "average_precision": {
+          "Car": 0.9999999999999998,
+          "Van": 0.8055555555555556,
+          "Truck": 0.5,
+          "Pedestrian": 0.75,
+          "Cyclist": 0.5
+        },
+        "macro_map": 0.711111111111111,
+        "weighted_map": 0.8958333333333333,
+        "video": "Video_12"
+      },
+      {
+        "n": 27,
+        "accuracy": 0.9259259259259259,
+        "macro_f1": 0.8743961352657005,
+        "weighted_f1": 0.9151905528717124,
+        "classes_present": [
+          "Car",
+          "Van",
+          "Truck"
+        ],
+        "average_precision": {
+          "Car": 0.9129376207289543,
+          "Van": 0.5944940476190477,
+          "Truck": 1.0,
+          "Pedestrian": null,
+          "Cyclist": null
+        },
+        "macro_map": 0.8358105561160007,
+        "weighted_map": 0.8689853276486366,
+        "video": "Video_13"
+      }
+    ],
+    "macro_f1_mean": 0.8469607806336991,
+    "macro_f1_std": 0.14890482966439791,
+    "accuracy_mean": 0.9396604193161241,
+    "accuracy_std": 0.05009840584887209,
+    "pooled": {
+      "n": 293,
+      "accuracy": 0.9215017064846417,
+      "macro_f1": 0.8064760998379843,
+      "weighted_f1": 0.9219383475363478,
+      "classes_present": [
+        "Car",
+        "Van",
+        "Truck",
+        "Pedestrian",
+        "Cyclist"
+      ],
+      "average_precision": {
+        "Car": 0.9784905250486422,
+        "Van": 0.6644998222956505,
+        "Truck": 0.8893662728249194,
+        "Pedestrian": 0.8526607651607653,
+        "Cyclist": 0.7245310245310246
+      },
+      "macro_map": 0.8219096819722005,
+      "weighted_map": 0.9312578169548916
+    }
+  }
+}

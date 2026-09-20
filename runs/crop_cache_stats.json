@@ -1,0 +1,63 @@
+{
+  "tracklets": 293,
+  "frames": 12489,
+  "valid_crops": 12388,
+  "missing_images": 3,
+  "unusable_boxes": 98,
+  "per_video": {
+    "Video_1": {
+      "tracklets": 14,
+      "frames": 464,
+      "valid_crops": 459,
+      "missing_image_frames": 0
+    },
+    "Video_2": {
+      "tracklets": 3,
+      "frames": 56,
+      "valid_crops": 56,
+      "missing_image_frames": 0
+    },
+    "Video_3": {
+      "tracklets": 62,
+      "frames": 2971,
+      "valid_crops": 2968,
+      "missing_image_frames": 0
+    },
+    "Video_4": {
+      "tracklets": 97,
+      "frames": 3184,
+      "valid_crops": 3101,
+      "missing_image_frames": 0
+    },
+    "Video_9": {
+      "tracklets": 15,
+      "frames": 768,
+      "valid_crops": 767,
+      "missing_image_frames": 0
+    },
+    "Video_10": {
+      "tracklets": 8,
+      "frames": 127,
+      "valid_crops": 124,
+      "missing_image_frames": 0
+    },
+    "Video_11": {
+      "tracklets": 47,
+      "frames": 1900,
+      "valid_crops": 1896,
+      "missing_image_frames": 3
+    },
+    "Video_12": {
+      "tracklets": 20,
+      "frames": 750,
+      "valid_crops": 748,
+      "missing_image_frames": 0
+    },
+    "Video_13": {
+      "tracklets": 27,
+      "frames": 2269,
+      "valid_crops": 2269,
+      "missing_image_frames": 0
+    }
+  }
+}
