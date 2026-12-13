@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>15 — Statement of Work</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0f; --paper: #f5f3ee; --rule: #c8c2b6;
+    --accent: #1a3a5c; --accent2: #b5391a; --accent3: #2d6a4f;
+    --muted: #6b6560; --highlight: #e8e2d5; --card: #fffefb;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+      --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+      --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+    --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+    --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--sans);
+    font-size: 16px; line-height: 1.75; font-weight: 300;
+  }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 250px; height: 100vh;
+    background: #16293f; color: #dde5ef; padding: 2rem 0;
+    z-index: 100; overflow-y: auto;
+  }
+  .sidebar-brand {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #7fa8cc; padding: 0 1.4rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 1.2rem; line-height: 1.5;
+  }
+  .sidebar nav a {
+    display: block; padding: 0.38rem 1.4rem; color: #c3d2e2;
+    text-decoration: none; font-size: 0.82rem; border-left: 2px solid transparent;
+  }
+  .sidebar nav a:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .sidebar nav a.active {
+    border-left-color: #7fa8cc; background: rgba(127,168,204,0.14);
+    color: #fff; font-weight: 500;
+  }
+  .nav-section {
+    display: block; padding: 1rem 1.4rem 0.35rem; font-family: var(--mono);
+    font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: #6f8aa6;
+  }
+  .main { margin-left: 250px; padding: 3.5rem 4rem 6rem; max-width: 62rem; }
+  .doc-meta {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem;
+  }
+  h1 {
+    font-family: var(--serif); font-size: 2.3rem; font-weight: 900;
+    line-height: 1.15; margin: 0 0 1.5rem; color: var(--ink); letter-spacing: -0.01em;
+  }
+  h2 {
+    font-family: var(--serif); font-size: 1.55rem; font-weight: 700;
+    margin: 2.5rem 0 0.9rem; color: var(--accent);
+    border-bottom: 1px solid var(--rule); padding-bottom: 0.4rem;
+  }
+  h3 { font-family: var(--serif); font-size: 1.18rem; font-weight: 700; margin: 1.8rem 0 0.6rem; color: var(--accent); }
+  h4 { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin: 1.3rem 0 0.4rem; }
+  p { margin: 0 0 1rem; }
+  ul, ol { margin: 0 0 1rem 1.4rem; }
+  li { margin-bottom: 0.3rem; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  strong { font-weight: 600; }
+  code {
+    font-family: var(--mono); font-size: 0.86em; background: var(--highlight);
+    padding: 0.12em 0.36em; border-radius: 3px;
+  }
+  pre {
+    background: #10233a; color: #dde8f2; padding: 1.1rem 1.3rem; border-radius: 4px;
+    overflow-x: auto; margin: 0 0 1.2rem; font-size: 0.82rem; line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 0 0 1.4rem;
+    font-size: 0.88rem; background: var(--card);
+  }
+  th, td { border: 1px solid var(--rule); padding: 0.5rem 0.7rem; text-align: left; vertical-align: top; }
+  th { background: var(--highlight); font-weight: 600; font-family: var(--sans); }
+  blockquote {
+    border-left: 3px solid var(--accent2); background: var(--highlight);
+    padding: 0.9rem 1.2rem; margin: 0 0 1.2rem; font-style: italic;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .generated-note {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+    border-top: 1px solid var(--rule); margin-top: 3.5rem; padding-top: 1rem;
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 2rem 16px 4rem; }
+    h1 { font-size: 1.7rem; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print { .sidebar { display: none; } .main { margin-left: 0; } }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand">Roadscene Analyser<br>Project Documentation</div>
+  <nav><a href="README.html">Index</a>
+    <span class="nav-section">Why and what</span>
+    <a href="01-project-brief.html">01. Project Brief</a>
+    <a href="02-business-requirements.html">02. Business Requirements</a>
+    <a href="03-product-requirements.html">03. Product Requirements</a>
+    <a href="04-scope-document.html">04. Scope</a>
+    <span class="nav-section">Behaviour</span>
+    <a href="05-functional-specification.html">05. Functional Specification</a>
+    <a href="13-acceptance-criteria.html">13. Acceptance Criteria</a>
+    <span class="nav-section">How</span>
+    <a href="06-technical-specification.html">06. Technical Specification</a>
+    <a href="07-software-architecture.html">07. Software Architecture</a>
+    <a href="08-uiux-requirements.html">08. UI/UX Requirements</a>
+    <a href="09-api-integration-requirements.html">09. API / Integration</a>
+    <a href="10-database-requirements.html">10. Database</a>
+    <a href="11-security-requirements.html">11. Security</a>
+    <a href="12-testing-qa-requirements.html">12. Testing and QA</a>
+    <span class="nav-section">Delivery</span>
+    <a href="14-project-plan.html">14. Project Plan</a>
+    <a href="15-statement-of-work.html" class="active">15. Statement of Work</a>
+    <a href="16-change-request-process.html">16. Change Requests</a>
+    <a href="17-deployment-plan.html">17. Deployment Plan</a>
+    <a href="18-handover-requirements.html">18. Handover</a></nav>
+</aside>
+<main class="main">
+<h1 id="15-statement-of-work">15 — Statement of Work</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Document</strong></td>
+<td>Statement of Work (SOW)</td>
+</tr>
+<tr>
+<td><strong>Project</strong></td>
+<td>Roadscene Analyser <em>(working title)</em></td>
+</tr>
+<tr>
+<td><strong>Version</strong></td>
+<td>0.1 — Draft</td>
+</tr>
+<tr>
+<td><strong>Date</strong></td>
+<td>2026-12-13</td>
+</tr>
+<tr>
+<td><strong>Owner</strong></td>
+<td>Kumbirai Shonhiwa</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Draft — <strong>template pending OQ-02-A</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="changelog">Changelog</h3>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Author</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>2026-12-13</td>
+<td>K. Shonhiwa</td>
+<td>Initial draft</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<blockquote>
+<p><strong>Note on this document.</strong> A Statement of Work is a commercial instrument. Whether it binds anyone depends on OQ-02-A — is this a client engagement, or a personal and academic project? Until that is answered, the structure, deliverables and responsibilities below are complete and the commercial terms are marked as placeholders rather than invented. Inventing a day rate would be no more useful than inventing an accuracy figure.</p>
+</blockquote>
+<hr />
+<h2 id="1-purpose">1. Purpose</h2>
+<p>Defines commercial and contractual responsibilities: what is delivered, by whom, on what terms, and what each party must provide.</p>
+<h2 id="2-parties">2. Parties</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Party</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Supplier</td>
+<td>Kumbirai Shonhiwa</td>
+<td>Design, build, test, deploy, hand over</td>
+</tr>
+<tr>
+<td>Client</td>
+<td><em>(TBD — OQ-02-A)</em></td>
+<td>Requirements sign-off, environment access, acceptance</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-background">3. Background</h2>
+<p>The Supplier holds a measured machine-learning pipeline that classifies tracked road objects into five classes, performing at 0.922 pooled accuracy and 0.847 ± 0.149 fold-mean macro F1 under leave-one-video-out cross-validation over 293 KITTI tracklets (<code>runs/cv_temporal_fpn_bilstm.json</code>).</p>
+<p>This engagement builds a web application around it so that a user can upload video and obtain classified objects.</p>
+<h2 id="4-deliverables">4. Deliverables</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Deliverable</th>
+<th>Acceptance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>Documentation set (18 documents) and context files</td>
+<td>Reviewed and signed off</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>Detection and tracking stages</td>
+<td>AC-4</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>2D pseudo-geometry feature pipeline</td>
+<td>AC-5</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>Retrained model with published measured results</td>
+<td>AC-8</td>
+</tr>
+<tr>
+<td>D5</td>
+<td>Versioned production checkpoint</td>
+<td>AC-5.5, AC-8.1</td>
+</tr>
+<tr>
+<td>D6</td>
+<td>Backend API</td>
+<td>AC-1 to AC-3, AC-6, AC-7</td>
+</tr>
+<tr>
+<td>D7</td>
+<td>Asynchronous worker pipeline</td>
+<td>AC-3, AC-5</td>
+</tr>
+<tr>
+<td>D8</td>
+<td>Database schema and migrations</td>
+<td>AC-6.5, AC-9.5</td>
+</tr>
+<tr>
+<td>D9</td>
+<td>React web interface</td>
+<td>AC-2, AC-6</td>
+</tr>
+<tr>
+<td>D10</td>
+<td>Containerised deployment</td>
+<td>AC-9</td>
+</tr>
+<tr>
+<td>D11</td>
+<td>Automated test suite</td>
+<td><a href="12-testing-qa-requirements.html"><code>12</code></a></td>
+</tr>
+<tr>
+<td>D12</td>
+<td>Operations runbook and handover</td>
+<td><a href="18-handover-requirements.html"><code>18</code></a></td>
+</tr>
+</tbody>
+</table>
+<p>Acceptance references are to <a href="13-acceptance-criteria.html"><code>13-acceptance-criteria.md</code></a>.</p>
+<h2 id="5-out-of-scope">5. Out of scope</h2>
+<p>As set out in <a href="04-scope-document.html"><code>04-scope-document.md</code></a> §3. In particular, and stated here because these are the exclusions most likely to be assumed otherwise:</p>
+<ul>
+<li><strong>Real-time or streaming inference</strong> — structurally impossible with a bidirectional model</li>
+<li><strong>Distance, speed or 3D position</strong> — no LiDAR at inference</li>
+<li><strong>Classes beyond the five</strong> — requires labelled data and a retrain</li>
+<li><strong>New data collection or labelling</strong> — the retrain uses the existing 293 tracklets</li>
+<li><strong>Accuracy guarantees on footage unlike the training data</strong> — see §8</li>
+<li><strong>High availability, autoscaling or Kubernetes</strong></li>
+<li><strong>Third-party penetration testing or formal certification</strong></li>
+</ul>
+<h2 id="6-supplier-responsibilities">6. Supplier responsibilities</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1</td>
+<td>Deliver D1–D12 to the stated acceptance criteria</td>
+</tr>
+<tr>
+<td>S2</td>
+<td>Publish measured model performance, with every figure traceable to a file in <code>runs/</code></td>
+</tr>
+<tr>
+<td>S3</td>
+<td>Report material risks promptly, including a failed Phase 1 gate</td>
+</tr>
+<tr>
+<td>S4</td>
+<td>Maintain the documentation set in step with what is built</td>
+</tr>
+<tr>
+<td>S5</td>
+<td>Use only permissively licensed dependencies, or obtain written approval otherwise</td>
+</tr>
+<tr>
+<td>S6</td>
+<td>Transfer all credentials, artefacts and knowledge at handover</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-client-responsibilities">7. Client responsibilities</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1</td>
+<td>Answer the blocking open questions in <a href="14-project-plan.html"><code>14-project-plan.md</code></a> §6</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>Provide or fund the GPU host, domain and TLS certificate</td>
+</tr>
+<tr>
+<td>C3</td>
+<td>Review deliverables within an agreed window</td>
+</tr>
+<tr>
+<td>C4</td>
+<td>Provide representative test footage</td>
+</tr>
+<tr>
+<td>C5</td>
+<td>Nominate a single decision-maker for scope and acceptance</td>
+</tr>
+<tr>
+<td>C6</td>
+<td>Accept the model limitations recorded in §8</td>
+</tr>
+</tbody>
+</table>
+<p>Delay in C1 or C3 moves the schedule.</p>
+<h2 id="8-performance-representations-and-limitations">8. Performance representations and limitations</h2>
+<p><strong>Stated explicitly because this is where a dispute would otherwise arise.</strong></p>
+<p>The Supplier represents that the model's measured performance is as published and traceable to the recorded runs. The Supplier <strong>does not</strong> warrant:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Limitation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1</td>
+<td>Any particular accuracy on footage unlike the training data. The model was trained on nine daylight KITTI road sequences — 293 tracklets, of which 235 are Cars, 7 are Trucks and 9 are Cyclists</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>Accuracy for Truck or Cyclist. The training set contains 7 and 9 examples respectively; performance on these classes is not statistically established</td>
+</tr>
+<tr>
+<td>L3</td>
+<td>That performance after the geometry change will match the 0.847 baseline. Replacing LiDAR geometry with 2D geometry removes metric 3D size and a reduction is expected</td>
+</tr>
+<tr>
+<td>L4</td>
+<td>Detection of objects outside the five classes</td>
+</tr>
+<tr>
+<td>L5</td>
+<td>Any accuracy figure on detector-supplied boxes until it is measured in Phase 1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Phase 1 is an explicit gate.</strong> If the retrained model fails the thresholds in <a href="12-testing-qa-requirements.html"><code>12</code></a> §5.2, the Supplier will stop, report, and propose options. Continuing to build on a failed model is not a deliverable.</p>
+<h2 id="9-licensing-and-intellectual-property">9. Licensing and intellectual property</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Term</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IP1</td>
+<td>Third-party components retain their own licences</td>
+</tr>
+<tr>
+<td>IP2</td>
+<td>The detector is torchvision Faster R-CNN (<strong>BSD-3</strong>), chosen deliberately over YOLO (<strong>AGPL-3.0</strong>), whose network-use copyleft would oblige source disclosure for a hosted service. Substituting an AGPL component is a material change requiring written approval</td>
+</tr>
+<tr>
+<td>IP3</td>
+<td>Model weights derive from Kinetics-400 pretrained <code>r3d_18</code>; its licence terms apply</td>
+</tr>
+<tr>
+<td>IP4</td>
+<td>KITTI data is used under its own licence, which restricts commercial use — <strong>the training data cannot simply be redistributed with a commercial product</strong></td>
+</tr>
+<tr>
+<td>IP5</td>
+<td>Ownership of delivered code <em>(TBD — OQ-02-A)</em></td>
+</tr>
+</tbody>
+</table>
+<p><strong>IP4 deserves attention.</strong> The KITTI dataset carries non-commercial terms. The trained model and the application are deliverable, but the dataset itself is not redistributable, and commercial deployment should be reviewed against KITTI's licence before launch.</p>
+<h2 id="10-commercial-terms-placeholders-pending-oq-02-a">10. Commercial terms — <em>placeholders pending OQ-02-A</em></h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engagement model</td>
+<td><em>TBD — fixed price / time and materials / not commercial</em></td>
+</tr>
+<tr>
+<td>Rate or price</td>
+<td><em>TBD</em></td>
+</tr>
+<tr>
+<td>Payment schedule</td>
+<td><em>TBD — suggested: on phase acceptance</em></td>
+</tr>
+<tr>
+<td>Expenses</td>
+<td><em>TBD — GPU hosting, domain, TLS</em></td>
+</tr>
+<tr>
+<td>Invoicing terms</td>
+<td><em>TBD</em></td>
+</tr>
+</tbody>
+</table>
+<h2 id="11-change-control">11. Change control</h2>
+<p>Scope changes follow <a href="16-change-request-process.html"><code>16-change-request-process.md</code></a>. No change to deliverables, timeline or price takes effect without a written, approved change request.</p>
+<h2 id="12-assumptions">12. Assumptions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Assumption</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AS1</td>
+<td>A GPU host is available for deployment</td>
+</tr>
+<tr>
+<td>AS2</td>
+<td>The existing nine KITTI sequences remain the only training data</td>
+</tr>
+<tr>
+<td>AS3</td>
+<td>Expected concurrency is low enough for a single GPU</td>
+</tr>
+<tr>
+<td>AS4</td>
+<td>The Client accepts a web application; no native mobile app is required</td>
+</tr>
+<tr>
+<td>AS5</td>
+<td>Users supply road or dashcam footage</td>
+</tr>
+</tbody>
+</table>
+<h2 id="13-acceptance-and-completion">13. Acceptance and completion</h2>
+<p>The engagement is complete when the project acceptance conditions in <a href="13-acceptance-criteria.html"><code>13-acceptance-criteria.md</code></a> §4 are met and handover per <a href="18-handover-requirements.html"><code>18</code></a> is signed off.</p>
+<h2 id="14-open-questions">14. Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Blocks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OQ-15-A</td>
+<td>Commercial or personal/academic?</td>
+<td>All of §10, and IP5</td>
+</tr>
+<tr>
+<td>OQ-15-B</td>
+<td>Who owns the delivered code?</td>
+<td>IP5</td>
+</tr>
+<tr>
+<td>OQ-15-C</td>
+<td>Is a warranty or support period required after handover?</td>
+<td>§13</td>
+</tr>
+<tr>
+<td>OQ-15-D</td>
+<td>Has KITTI's licence been reviewed against the intended use?</td>
+<td>IP4</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><strong>Previous:</strong> <a href="14-project-plan.html"><code>14-project-plan.md</code></a> · <strong>Next:</strong> <a href="16-change-request-process.html"><code>16-change-request-process.md</code></a></p>
+<p class="generated-note">Generated from 15-statement-of-work.md by docs/project/build_html.py — do not edit this file. Markdown is the source of truth.</p>
+</main>
+</body>
+</html>

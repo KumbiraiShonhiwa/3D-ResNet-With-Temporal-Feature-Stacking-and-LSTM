@@ -86,8 +86,26 @@ docs/
   Technical Reports/ # technical_report_v2.html — current, measured
   TEARDOWN.html      # what the original pipeline got wrong and what replaced it
   Visualisations/    # generated figures
+  project/           # documentation for the planned video application
 runs/                # measured results as JSON; these back the report
 ```
+
+---
+
+## Planned application
+
+[`docs/project/`](docs/project/README.md) holds the documentation for a web
+application built on this model: users upload road or dashcam footage and
+receive objects detected, tracked and classified.
+
+The model is a **tracklet classifier, not a detector** — it is handed
+ground-truth 3D boxes with KITTI calibration and LiDAR geometry. An uploaded
+video provides none of that, so the application adds a detector and a tracker
+upstream and retrains the geometry branch on 2D-derived features. That gap, and
+the decisions taken around it, are what those eighteen documents are about.
+
+Operating instructions for implementation live in [`CLAUDE.md`](CLAUDE.md) and
+`.claude/context/`.
 
 ---
 

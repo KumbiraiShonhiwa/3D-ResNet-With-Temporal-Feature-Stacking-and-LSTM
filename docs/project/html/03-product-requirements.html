@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>03 — Product Requirements Document</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0f; --paper: #f5f3ee; --rule: #c8c2b6;
+    --accent: #1a3a5c; --accent2: #b5391a; --accent3: #2d6a4f;
+    --muted: #6b6560; --highlight: #e8e2d5; --card: #fffefb;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+      --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+      --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+    --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+    --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--sans);
+    font-size: 16px; line-height: 1.75; font-weight: 300;
+  }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 250px; height: 100vh;
+    background: #16293f; color: #dde5ef; padding: 2rem 0;
+    z-index: 100; overflow-y: auto;
+  }
+  .sidebar-brand {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #7fa8cc; padding: 0 1.4rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 1.2rem; line-height: 1.5;
+  }
+  .sidebar nav a {
+    display: block; padding: 0.38rem 1.4rem; color: #c3d2e2;
+    text-decoration: none; font-size: 0.82rem; border-left: 2px solid transparent;
+  }
+  .sidebar nav a:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .sidebar nav a.active {
+    border-left-color: #7fa8cc; background: rgba(127,168,204,0.14);
+    color: #fff; font-weight: 500;
+  }
+  .nav-section {
+    display: block; padding: 1rem 1.4rem 0.35rem; font-family: var(--mono);
+    font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: #6f8aa6;
+  }
+  .main { margin-left: 250px; padding: 3.5rem 4rem 6rem; max-width: 62rem; }
+  .doc-meta {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem;
+  }
+  h1 {
+    font-family: var(--serif); font-size: 2.3rem; font-weight: 900;
+    line-height: 1.15; margin: 0 0 1.5rem; color: var(--ink); letter-spacing: -0.01em;
+  }
+  h2 {
+    font-family: var(--serif); font-size: 1.55rem; font-weight: 700;
+    margin: 2.5rem 0 0.9rem; color: var(--accent);
+    border-bottom: 1px solid var(--rule); padding-bottom: 0.4rem;
+  }
+  h3 { font-family: var(--serif); font-size: 1.18rem; font-weight: 700; margin: 1.8rem 0 0.6rem; color: var(--accent); }
+  h4 { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin: 1.3rem 0 0.4rem; }
+  p { margin: 0 0 1rem; }
+  ul, ol { margin: 0 0 1rem 1.4rem; }
+  li { margin-bottom: 0.3rem; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  strong { font-weight: 600; }
+  code {
+    font-family: var(--mono); font-size: 0.86em; background: var(--highlight);
+    padding: 0.12em 0.36em; border-radius: 3px;
+  }
+  pre {
+    background: #10233a; color: #dde8f2; padding: 1.1rem 1.3rem; border-radius: 4px;
+    overflow-x: auto; margin: 0 0 1.2rem; font-size: 0.82rem; line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 0 0 1.4rem;
+    font-size: 0.88rem; background: var(--card);
+  }
+  th, td { border: 1px solid var(--rule); padding: 0.5rem 0.7rem; text-align: left; vertical-align: top; }
+  th { background: var(--highlight); font-weight: 600; font-family: var(--sans); }
+  blockquote {
+    border-left: 3px solid var(--accent2); background: var(--highlight);
+    padding: 0.9rem 1.2rem; margin: 0 0 1.2rem; font-style: italic;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .generated-note {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+    border-top: 1px solid var(--rule); margin-top: 3.5rem; padding-top: 1rem;
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 2rem 16px 4rem; }
+    h1 { font-size: 1.7rem; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print { .sidebar { display: none; } .main { margin-left: 0; } }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand">Roadscene Analyser<br>Project Documentation</div>
+  <nav><a href="README.html">Index</a>
+    <span class="nav-section">Why and what</span>
+    <a href="01-project-brief.html">01. Project Brief</a>
+    <a href="02-business-requirements.html">02. Business Requirements</a>
+    <a href="03-product-requirements.html" class="active">03. Product Requirements</a>
+    <a href="04-scope-document.html">04. Scope</a>
+    <span class="nav-section">Behaviour</span>
+    <a href="05-functional-specification.html">05. Functional Specification</a>
+    <a href="13-acceptance-criteria.html">13. Acceptance Criteria</a>
+    <span class="nav-section">How</span>
+    <a href="06-technical-specification.html">06. Technical Specification</a>
+    <a href="07-software-architecture.html">07. Software Architecture</a>
+    <a href="08-uiux-requirements.html">08. UI/UX Requirements</a>
+    <a href="09-api-integration-requirements.html">09. API / Integration</a>
+    <a href="10-database-requirements.html">10. Database</a>
+    <a href="11-security-requirements.html">11. Security</a>
+    <a href="12-testing-qa-requirements.html">12. Testing and QA</a>
+    <span class="nav-section">Delivery</span>
+    <a href="14-project-plan.html">14. Project Plan</a>
+    <a href="15-statement-of-work.html">15. Statement of Work</a>
+    <a href="16-change-request-process.html">16. Change Requests</a>
+    <a href="17-deployment-plan.html">17. Deployment Plan</a>
+    <a href="18-handover-requirements.html">18. Handover</a></nav>
+</aside>
+<main class="main">
+<h1 id="03-product-requirements-document">03 — Product Requirements Document</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Document</strong></td>
+<td>Product Requirements Document (PRD)</td>
+</tr>
+<tr>
+<td><strong>Project</strong></td>
+<td>Roadscene Analyser <em>(working title)</em></td>
+</tr>
+<tr>
+<td><strong>Version</strong></td>
+<td>0.1 — Draft</td>
+</tr>
+<tr>
+<td><strong>Date</strong></td>
+<td>2026-12-13</td>
+</tr>
+<tr>
+<td><strong>Owner</strong></td>
+<td>Kumbirai Shonhiwa</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Draft for review</td>
+</tr>
+<tr>
+<td><strong>Context files</strong></td>
+<td><a href="../../../.claude/context/00-product-decisions.md"><code>00-product-decisions</code></a>, <a href="../../../.claude/context/05-frontend-ux.md"><code>05-frontend-ux</code></a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="changelog">Changelog</h3>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Author</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>2026-12-13</td>
+<td>K. Shonhiwa</td>
+<td>Initial draft</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-purpose">1. Purpose</h2>
+<p>Defines product functionality and user requirements: what the product does from the user's point of view, and what it must not pretend to do.</p>
+<h2 id="2-product-summary">2. Product summary</h2>
+<p>A web application that analyses road and dashcam video. A signed-in user uploads footage; the system finds objects, follows them across frames, and classifies each as Car, Van, Truck, Pedestrian or Cyclist. The user receives an annotated video, a table of tracked objects with confidence values, and a downloadable JSON result.</p>
+<h2 id="3-users">3. Users</h2>
+<table>
+<thead>
+<tr>
+<th>Persona</th>
+<th>Description</th>
+<th>Primary need</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Reviewer</strong></td>
+<td>Assessor, examiner or prospective employer evaluating the work</td>
+<td>Upload a clip and see the model work on their own footage</td>
+</tr>
+<tr>
+<td><strong>Analyst</strong></td>
+<td>Someone with road footage who wants object counts</td>
+<td>Structured, exportable results</td>
+</tr>
+<tr>
+<td><strong>Owner</strong></td>
+<td>The project author</td>
+<td>Demonstrate the system; inspect failures</td>
+</tr>
+</tbody>
+</table>
+<p>The Reviewer is the primary persona. They arrive with no context, no patience for setup, and a short clip they chose themselves.</p>
+<h2 id="4-user-stories">4. User stories</h2>
+<h3 id="41-account">4.1 Account</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Story</th>
+<th>Priority</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>US1</td>
+<td>As a visitor, I register with an email and password so my uploads stay private</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>US2</td>
+<td>As a user, I sign in and out</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>US3</td>
+<td>As a user, I delete my account and all my data</td>
+<td>Must</td>
+</tr>
+</tbody>
+</table>
+<h3 id="42-upload">4.2 Upload</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Story</th>
+<th>Priority</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>US4</td>
+<td>As a user, I upload a video and see real progress while it transfers</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>US5</td>
+<td>As a user, I am told immediately if my file is unsuitable, and why</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>US6</td>
+<td>As a user, I know before uploading what footage suits the system and which objects it recognises</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>US7</td>
+<td>As a user, I cancel an upload or a running analysis</td>
+<td>Should</td>
+</tr>
+</tbody>
+</table>
+<h3 id="43-processing">4.3 Processing</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Story</th>
+<th>Priority</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>US8</td>
+<td>As a user, I see which stage the analysis has reached and roughly how long remains</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>US9</td>
+<td>As a user, I navigate away and return to a job still running</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>US10</td>
+<td>As a user, a failure tells me what went wrong in terms I can act on</td>
+<td>Must</td>
+</tr>
+</tbody>
+</table>
+<h3 id="44-results">4.4 Results</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Story</th>
+<th>Priority</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>US11</td>
+<td>As a user, I watch my video with detected objects boxed and labelled</td>
+<td>Should</td>
+</tr>
+<tr>
+<td>US12</td>
+<td>As a user, I see a table of every tracked object with class, confidence and when it appears</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>US13</td>
+<td>As a user, I click an object and the video jumps to where it appears</td>
+<td>Should</td>
+</tr>
+<tr>
+<td>US14</td>
+<td>As a user, I see how many of each class were found</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>US15</td>
+<td>As a user, I download results as JSON</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>US16</td>
+<td>As a user, I can tell which predictions the system is unsure about</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>US17</td>
+<td>As a user, I filter results by class and sort by confidence</td>
+<td>Could</td>
+</tr>
+</tbody>
+</table>
+<h3 id="45-history">4.5 History</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Story</th>
+<th>Priority</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>US18</td>
+<td>As a user, I see my previous analyses with their status</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>US19</td>
+<td>As a user, I reopen a past result</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>US20</td>
+<td>As a user, I delete an analysis and its stored video</td>
+<td>Must</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-functional-requirements">5. Functional requirements</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement</th>
+<th>Priority</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PR1</td>
+<td>Accept MP4, MOV, AVI and MKV containers with common codecs</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>PR2</td>
+<td>Validate format, size and duration before processing, rejecting with a specific reason</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>PR3</td>
+<td>Detect candidate objects in each frame</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>PR4</td>
+<td>Track detected objects across frames, assigning a stable identifier</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>PR5</td>
+<td>Classify each tracked object into one of the five classes</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>PR6</td>
+<td>Return <strong>one classification per tracked object</strong>, not per frame</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>PR7</td>
+<td>Return a confidence value and the full class-probability distribution per object</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>PR8</td>
+<td>Produce an annotated video with boxes and labels</td>
+<td>Should</td>
+</tr>
+<tr>
+<td>PR9</td>
+<td>Produce a downloadable JSON result</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>PR10</td>
+<td>Report stage-level progress during processing</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>PR11</td>
+<td>Preserve job history per user</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>PR12</td>
+<td>Record the model version against every result</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>PR13</td>
+<td>Discard tracks too short to classify meaningfully rather than guessing</td>
+<td>Must</td>
+</tr>
+<tr>
+<td>PR14</td>
+<td>Display a per-class count summary</td>
+<td>Must</td>
+</tr>
+</tbody>
+</table>
+<h3 id="51-why-one-classification-per-object">5.1 Why one classification per object</h3>
+<p>The model consumes a window of frames and emits a single label for the whole tracklet — that is what the temporal architecture is for. A per-frame label would be a fiction constructed after the fact. The product surface reflects the model's actual granularity.</p>
+<h2 id="6-non-functional-requirements">6. Non-functional requirements</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement</th>
+<th>Target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NFR1</td>
+<td>Processing time</td>
+<td>Within 3× real time for footage up to the accepted duration cap <em>(provisional — OQ-03-A)</em></td>
+</tr>
+<tr>
+<td>NFR2</td>
+<td>Upload responsiveness</td>
+<td>Progress updates at least every 2 seconds</td>
+</tr>
+<tr>
+<td>NFR3</td>
+<td>Availability</td>
+<td>Best effort; a single GPU host with no HA commitment at v1</td>
+</tr>
+<tr>
+<td>NFR4</td>
+<td>Concurrency</td>
+<td>Queue accepts submissions beyond GPU capacity without rejecting them</td>
+</tr>
+<tr>
+<td>NFR5</td>
+<td>Accessibility</td>
+<td>WCAG 2.1 AA for core flows</td>
+</tr>
+<tr>
+<td>NFR6</td>
+<td>Responsive layout</td>
+<td>Usable from 360 px width upward</td>
+</tr>
+<tr>
+<td>NFR7</td>
+<td>Browser support</td>
+<td>Current Chrome, Firefox, Safari, Edge</td>
+</tr>
+<tr>
+<td>NFR8</td>
+<td>Data privacy</td>
+<td>Uploads private; deletable by the user; retained no longer than the stated period</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-product-constraints-the-user-will-notice">7. Product constraints the user will notice</h2>
+<p>Stated here because they shape the interface, not only the implementation.</p>
+<table>
+<thead>
+<tr>
+<th>Constraint</th>
+<th>Product consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Five classes only</td>
+<td>A bus, animal or scooter is misclassified or dropped. The vocabulary is stated before upload.</td>
+</tr>
+<tr>
+<td>Trained on daylight German road scenes, 293 tracklets</td>
+<td>Accuracy on other footage is unknown. The product says so and scopes itself to road and dashcam video.</td>
+</tr>
+<tr>
+<td>7 Trucks and 9 Cyclists in the whole training set</td>
+<td>Rare-class predictions are unreliable. Confidence is always shown.</td>
+</tr>
+<tr>
+<td>Model is bidirectional, so inherently offline</td>
+<td>No live or streaming mode is offered.</td>
+</tr>
+<tr>
+<td>No LiDAR at inference</td>
+<td>No distance, speed or 3D position is reported — only image-space results.</td>
+</tr>
+<tr>
+<td>Minutes, not seconds</td>
+<td>The interface is designed around waiting: named stages, resumable navigation, honest estimates.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-out-of-scope-for-v1">8. Out of scope for v1</h2>
+<p>Live streaming or webcam input; distance, speed or trajectory estimation; custom or user-added classes; model fine-tuning by users; team or organisation accounts; a public developer API; native mobile apps; video editing of any kind.</p>
+<h2 id="9-open-questions">9. Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Blocks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OQ-03-A</td>
+<td>Maximum duration, resolution and file size</td>
+<td>NFR1, Technical Specification</td>
+</tr>
+<tr>
+<td>OQ-03-B</td>
+<td>Confidence threshold below which a prediction is shown as uncertain</td>
+<td>UI/UX</td>
+</tr>
+<tr>
+<td>OQ-03-C</td>
+<td>Is annotated video in v1 or deferred (PR8, US11)?</td>
+<td>Scope, Project Plan</td>
+</tr>
+<tr>
+<td>OQ-03-D</td>
+<td>Is email verification required at registration?</td>
+<td>Security</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><strong>Previous:</strong> <a href="02-business-requirements.html"><code>02-business-requirements.md</code></a> · <strong>Next:</strong> <a href="04-scope-document.html"><code>04-scope-document.md</code></a></p>
+<p class="generated-note">Generated from 03-product-requirements.md by docs/project/build_html.py — do not edit this file. Markdown is the source of truth.</p>
+</main>
+</body>
+</html>

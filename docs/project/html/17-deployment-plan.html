@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>17 — Deployment Plan</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0f; --paper: #f5f3ee; --rule: #c8c2b6;
+    --accent: #1a3a5c; --accent2: #b5391a; --accent3: #2d6a4f;
+    --muted: #6b6560; --highlight: #e8e2d5; --card: #fffefb;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+      --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+      --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+    --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+    --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--sans);
+    font-size: 16px; line-height: 1.75; font-weight: 300;
+  }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 250px; height: 100vh;
+    background: #16293f; color: #dde5ef; padding: 2rem 0;
+    z-index: 100; overflow-y: auto;
+  }
+  .sidebar-brand {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #7fa8cc; padding: 0 1.4rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 1.2rem; line-height: 1.5;
+  }
+  .sidebar nav a {
+    display: block; padding: 0.38rem 1.4rem; color: #c3d2e2;
+    text-decoration: none; font-size: 0.82rem; border-left: 2px solid transparent;
+  }
+  .sidebar nav a:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .sidebar nav a.active {
+    border-left-color: #7fa8cc; background: rgba(127,168,204,0.14);
+    color: #fff; font-weight: 500;
+  }
+  .nav-section {
+    display: block; padding: 1rem 1.4rem 0.35rem; font-family: var(--mono);
+    font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: #6f8aa6;
+  }
+  .main { margin-left: 250px; padding: 3.5rem 4rem 6rem; max-width: 62rem; }
+  .doc-meta {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem;
+  }
+  h1 {
+    font-family: var(--serif); font-size: 2.3rem; font-weight: 900;
+    line-height: 1.15; margin: 0 0 1.5rem; color: var(--ink); letter-spacing: -0.01em;
+  }
+  h2 {
+    font-family: var(--serif); font-size: 1.55rem; font-weight: 700;
+    margin: 2.5rem 0 0.9rem; color: var(--accent);
+    border-bottom: 1px solid var(--rule); padding-bottom: 0.4rem;
+  }
+  h3 { font-family: var(--serif); font-size: 1.18rem; font-weight: 700; margin: 1.8rem 0 0.6rem; color: var(--accent); }
+  h4 { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin: 1.3rem 0 0.4rem; }
+  p { margin: 0 0 1rem; }
+  ul, ol { margin: 0 0 1rem 1.4rem; }
+  li { margin-bottom: 0.3rem; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  strong { font-weight: 600; }
+  code {
+    font-family: var(--mono); font-size: 0.86em; background: var(--highlight);
+    padding: 0.12em 0.36em; border-radius: 3px;
+  }
+  pre {
+    background: #10233a; color: #dde8f2; padding: 1.1rem 1.3rem; border-radius: 4px;
+    overflow-x: auto; margin: 0 0 1.2rem; font-size: 0.82rem; line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 0 0 1.4rem;
+    font-size: 0.88rem; background: var(--card);
+  }
+  th, td { border: 1px solid var(--rule); padding: 0.5rem 0.7rem; text-align: left; vertical-align: top; }
+  th { background: var(--highlight); font-weight: 600; font-family: var(--sans); }
+  blockquote {
+    border-left: 3px solid var(--accent2); background: var(--highlight);
+    padding: 0.9rem 1.2rem; margin: 0 0 1.2rem; font-style: italic;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .generated-note {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+    border-top: 1px solid var(--rule); margin-top: 3.5rem; padding-top: 1rem;
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 2rem 16px 4rem; }
+    h1 { font-size: 1.7rem; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print { .sidebar { display: none; } .main { margin-left: 0; } }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand">Roadscene Analyser<br>Project Documentation</div>
+  <nav><a href="README.html">Index</a>
+    <span class="nav-section">Why and what</span>
+    <a href="01-project-brief.html">01. Project Brief</a>
+    <a href="02-business-requirements.html">02. Business Requirements</a>
+    <a href="03-product-requirements.html">03. Product Requirements</a>
+    <a href="04-scope-document.html">04. Scope</a>
+    <span class="nav-section">Behaviour</span>
+    <a href="05-functional-specification.html">05. Functional Specification</a>
+    <a href="13-acceptance-criteria.html">13. Acceptance Criteria</a>
+    <span class="nav-section">How</span>
+    <a href="06-technical-specification.html">06. Technical Specification</a>
+    <a href="07-software-architecture.html">07. Software Architecture</a>
+    <a href="08-uiux-requirements.html">08. UI/UX Requirements</a>
+    <a href="09-api-integration-requirements.html">09. API / Integration</a>
+    <a href="10-database-requirements.html">10. Database</a>
+    <a href="11-security-requirements.html">11. Security</a>
+    <a href="12-testing-qa-requirements.html">12. Testing and QA</a>
+    <span class="nav-section">Delivery</span>
+    <a href="14-project-plan.html">14. Project Plan</a>
+    <a href="15-statement-of-work.html">15. Statement of Work</a>
+    <a href="16-change-request-process.html">16. Change Requests</a>
+    <a href="17-deployment-plan.html" class="active">17. Deployment Plan</a>
+    <a href="18-handover-requirements.html">18. Handover</a></nav>
+</aside>
+<main class="main">
+<h1 id="17-deployment-plan">17 — Deployment Plan</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Document</strong></td>
+<td>Deployment Plan</td>
+</tr>
+<tr>
+<td><strong>Project</strong></td>
+<td>Roadscene Analyser <em>(working title)</em></td>
+</tr>
+<tr>
+<td><strong>Version</strong></td>
+<td>0.1 — Draft</td>
+</tr>
+<tr>
+<td><strong>Date</strong></td>
+<td>2026-12-13</td>
+</tr>
+<tr>
+<td><strong>Owner</strong></td>
+<td>Kumbirai Shonhiwa</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Draft for review</td>
+</tr>
+<tr>
+<td><strong>Context file</strong></td>
+<td><a href="../../../.claude/context/09-deployment.md"><code>.claude/context/09-deployment.md</code></a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="changelog">Changelog</h3>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Author</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>2026-12-13</td>
+<td>K. Shonhiwa</td>
+<td>Initial draft</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-purpose">1. Purpose</h2>
+<p>Defines how the application moves into production, how it is configured, and how a bad release is reversed.</p>
+<h2 id="2-target-topology">2. Target topology</h2>
+<p>Docker Compose on a single GPU host.</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Image</th>
+<th>GPU</th>
+<th>Scales</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>web</code></td>
+<td>nginx + React build</td>
+<td>—</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>api</code></td>
+<td>Python 3.12 + FastAPI</td>
+<td>—</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>worker</code></td>
+<td>Python 3.12 + CUDA runtime</td>
+<td><strong>yes</strong></td>
+<td>limited by GPUs</td>
+</tr>
+<tr>
+<td><code>redis</code></td>
+<td>redis:7</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>postgres</code></td>
+<td>postgres:16</td>
+<td>—</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>migrate</code></td>
+<td>same image as <code>api</code></td>
+<td>—</td>
+<td>one-shot</td>
+</tr>
+</tbody>
+</table>
+<p>Object storage is MinIO in development and managed S3-compatible storage in production.</p>
+<h2 id="3-environments">3. Environments</h2>
+<table>
+<thead>
+<tr>
+<th>Environment</th>
+<th>Host</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Development</td>
+<td>Local, RTX 3050 (6 GB)</td>
+<td>Build and test</td>
+</tr>
+<tr>
+<td>Staging</td>
+<td><em>TBD — OQ-04-C</em></td>
+<td>Pre-production verification</td>
+</tr>
+<tr>
+<td>Production</td>
+<td>Single GPU VM (T4 / A10 class)</td>
+<td>Live</td>
+</tr>
+</tbody>
+</table>
+<p>Dev and production differ <strong>only</strong> in environment variables and the storage endpoint. No code branches on environment.</p>
+<h2 id="4-configuration">4. Configuration</h2>
+<p>All configuration via environment variables, validated at startup by a Pydantic settings model that fails loudly and immediately on a missing or malformed value.</p>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Variables</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Database</td>
+<td><code>DATABASE_URL</code></td>
+</tr>
+<tr>
+<td>Queue</td>
+<td><code>REDIS_URL</code>, <code>CELERY_BROKER_URL</code></td>
+</tr>
+<tr>
+<td>Storage</td>
+<td><code>S3_ENDPOINT</code>, <code>S3_BUCKET</code>, <code>S3_ACCESS_KEY</code>, <code>S3_SECRET_KEY</code>, <code>S3_REGION</code></td>
+</tr>
+<tr>
+<td>Auth</td>
+<td><code>JWT_SECRET</code>, <code>ACCESS_TOKEN_TTL</code>, <code>REFRESH_TOKEN_TTL</code></td>
+</tr>
+<tr>
+<td>Model</td>
+<td><code>MODEL_VERSION</code>, <code>MODEL_CHECKPOINT_URI</code>, <code>MODEL_SHA256</code></td>
+</tr>
+<tr>
+<td>Limits</td>
+<td><code>MAX_UPLOAD_BYTES</code>, <code>MAX_DURATION_S</code>, <code>MAX_FRAMES</code>, <code>WORKING_FPS</code></td>
+</tr>
+<tr>
+<td>Inference</td>
+<td><code>DETECTION_SCORE_THRESHOLD</code>, <code>MIN_TRACK_LENGTH</code>, <code>UNCERTAINTY_THRESHOLD</code></td>
+</tr>
+<tr>
+<td>App</td>
+<td><code>ENVIRONMENT</code>, <code>LOG_LEVEL</code>, <code>CORS_ORIGINS</code>, <code>PUBLIC_BASE_URL</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>.env.example</code> lists every name with empty values and a comment. <strong>No silent default for any credential.</strong></p>
+<h2 id="5-model-artefacts">5. Model artefacts</h2>
+<p>Checkpoints are <strong>not</strong> committed — <code>*.pt</code> is gitignored and the files are large. They live in object storage at <code>models/{version}/checkpoint.pt</code>, are fetched by the worker at startup, cached on a volume, and the <strong>SHA-256 verified before load</strong>.</p>
+<p>This is not ceremony. The Kinetics-400 backbone download has already failed an integrity check once in this project's history, on a truncated transfer.</p>
+<h2 id="6-deployment-procedure">6. Deployment procedure</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Step</th>
+<th>Abort condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Build images; tag with the commit SHA</td>
+<td>Build failure</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Push to registry</td>
+<td>Push failure</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Run the test suite against the built image</td>
+<td>Any failure</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Back up the database</strong>; verify the dump is readable</td>
+<td>Backup failure</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Run <code>migrate</code> to completion</td>
+<td>Migration failure — <strong>stop here</strong></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Recreate <code>api</code> and <code>web</code></td>
+<td>Health check failure → §7</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Drain <code>worker</code> — let in-flight jobs finish or requeue</td>
+<td>Timeout → force requeue</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Recreate <code>worker</code>; confirm GPU visibility and model load</td>
+<td>Model load or checksum failure → §7</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Verify <code>/api/v1/health/ready</code></td>
+<td>Not ready → §7</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Smoke test: upload the fixture clip, confirm completion</td>
+<td>Failure → §7</td>
+</tr>
+</tbody>
+</table>
+<p>Step 4 precedes step 5 without exception.</p>
+<h2 id="7-rollback">7. Rollback</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Application fault after deploy</td>
+<td>Re-deploy the previous image tag; schema is backward-compatible for one release</td>
+</tr>
+<tr>
+<td>Migration fault</td>
+<td>Apply the down migration if safe; otherwise restore the backup from step 4</td>
+</tr>
+<tr>
+<td>Model fault</td>
+<td>Set <code>MODEL_VERSION</code> to the previous checkpoint; restart the worker — no image rebuild needed</td>
+</tr>
+<tr>
+<td>Total failure</td>
+<td>Restore database backup, re-deploy previous tag, verify with the smoke test</td>
+</tr>
+</tbody>
+</table>
+<p>Images are always tagged by commit SHA, never only <code>latest</code>, so "the previous version" is unambiguous.</p>
+<h3 id="71-migration-compatibility-rule">7.1 Migration compatibility rule</h3>
+<p>Migrations must be backward-compatible for one release — <strong>expand now, contract a release later</strong>. A new column is added nullable; code stops using an old column in one release and the column is dropped in the next. Without this, rollback is impossible the moment a migration runs.</p>
+<h2 id="8-operational-monitoring">8. Operational monitoring</h2>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Job duration by stage</td>
+<td>Detects a slow stage before users report it</td>
+</tr>
+<tr>
+<td>Queue depth</td>
+<td>Indicates GPU saturation</td>
+</tr>
+<tr>
+<td>GPU memory and utilisation</td>
+<td>The constrained resource</td>
+</tr>
+<tr>
+<td>Failure count by error code</td>
+<td>Distinguishes bad input from a broken system</td>
+</tr>
+<tr>
+<td>API latency and error rate</td>
+<td></td>
+</tr>
+<tr>
+<td>Disk usage on the scratch volume</td>
+<td>Decoded frames accumulate if cleanup fails</td>
+</tr>
+</tbody>
+</table>
+<p>Structured JSON logs to stdout, collected by the host. A failed job must be diagnosable <strong>from logs alone</strong> — the source video may have been deleted under the retention policy before anyone investigates.</p>
+<h2 id="9-backup-and-recovery">9. Backup and recovery</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B1</td>
+<td>Nightly logical PostgreSQL backup</td>
+</tr>
+<tr>
+<td>B2</td>
+<td>Backups verified by <strong>restoring to a clean instance</strong> — not by the backup command exiting zero</td>
+</tr>
+<tr>
+<td>B3</td>
+<td>Object storage versioning or a separate lifecycle backup</td>
+</tr>
+<tr>
+<td>B4</td>
+<td>Documented recovery procedure with a measured restore time</td>
+</tr>
+<tr>
+<td>B5</td>
+<td>Recovery rehearsed at least once before handover</td>
+</tr>
+</tbody>
+</table>
+<h2 id="10-scheduled-operations">10. Scheduled operations</h2>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Frequency</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source video retention sweep</td>
+<td>Daily</td>
+<td>Delete uploads past the retention period</td>
+</tr>
+<tr>
+<td>Orphaned object reconciliation</td>
+<td>Weekly</td>
+<td>Storage deletion is not transactional with the database</td>
+</tr>
+<tr>
+<td>Stuck job sweep</td>
+<td>Hourly</td>
+<td>Fail jobs left in <code>processing</code> beyond a timeout</td>
+</tr>
+<tr>
+<td>Scratch cleanup</td>
+<td>Hourly</td>
+<td>Remove directories missed by a crashed worker</td>
+</tr>
+<tr>
+<td>Backup</td>
+<td>Nightly</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="11-pre-production-checklist">11. Pre-production checklist</h2>
+<ul>
+<li>[ ] All Phase 6 tasks complete</li>
+<li>[ ] Acceptance criteria AC-1 to AC-9 pass</li>
+<li>[ ] TLS certificate installed; HTTP redirects to HTTPS</li>
+<li>[ ] Interactive API docs and debug mode disabled</li>
+<li>[ ] Secrets injected from the environment; none in images or the repository</li>
+<li>[ ] Database backup and verified restore demonstrated</li>
+<li>[ ] Model checkpoint uploaded and checksum recorded</li>
+<li>[ ] Rate limits and quotas configured</li>
+<li>[ ] Retention sweep scheduled and tested</li>
+<li>[ ] Log collection confirmed, with no secrets present</li>
+<li>[ ] Rollback rehearsed</li>
+<li>[ ] Smoke test passing in production</li>
+</ul>
+<h2 id="12-open-questions">12. Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OQ-17-A</td>
+<td>Hosting provider and GPU instance type</td>
+</tr>
+<tr>
+<td>OQ-17-B</td>
+<td>Does a staging environment exist (OQ-04-C)?</td>
+</tr>
+<tr>
+<td>OQ-17-C</td>
+<td>Does CI build and push images, or does the host build?</td>
+</tr>
+<tr>
+<td>OQ-17-D</td>
+<td>Domain, certificate issuance and renewal</td>
+</tr>
+<tr>
+<td>OQ-17-E</td>
+<td>Backup retention schedule</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><strong>Previous:</strong> <a href="16-change-request-process.html"><code>16-change-request-process.md</code></a> · <strong>Next:</strong> <a href="18-handover-requirements.html"><code>18-handover-requirements.md</code></a></p>
+<p class="generated-note">Generated from 17-deployment-plan.md by docs/project/build_html.py — do not edit this file. Markdown is the source of truth.</p>
+</main>
+</body>
+</html>

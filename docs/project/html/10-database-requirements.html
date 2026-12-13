@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10 — Database Requirements</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0f; --paper: #f5f3ee; --rule: #c8c2b6;
+    --accent: #1a3a5c; --accent2: #b5391a; --accent3: #2d6a4f;
+    --muted: #6b6560; --highlight: #e8e2d5; --card: #fffefb;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+      --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+      --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+    --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+    --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--sans);
+    font-size: 16px; line-height: 1.75; font-weight: 300;
+  }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 250px; height: 100vh;
+    background: #16293f; color: #dde5ef; padding: 2rem 0;
+    z-index: 100; overflow-y: auto;
+  }
+  .sidebar-brand {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #7fa8cc; padding: 0 1.4rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 1.2rem; line-height: 1.5;
+  }
+  .sidebar nav a {
+    display: block; padding: 0.38rem 1.4rem; color: #c3d2e2;
+    text-decoration: none; font-size: 0.82rem; border-left: 2px solid transparent;
+  }
+  .sidebar nav a:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .sidebar nav a.active {
+    border-left-color: #7fa8cc; background: rgba(127,168,204,0.14);
+    color: #fff; font-weight: 500;
+  }
+  .nav-section {
+    display: block; padding: 1rem 1.4rem 0.35rem; font-family: var(--mono);
+    font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: #6f8aa6;
+  }
+  .main { margin-left: 250px; padding: 3.5rem 4rem 6rem; max-width: 62rem; }
+  .doc-meta {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem;
+  }
+  h1 {
+    font-family: var(--serif); font-size: 2.3rem; font-weight: 900;
+    line-height: 1.15; margin: 0 0 1.5rem; color: var(--ink); letter-spacing: -0.01em;
+  }
+  h2 {
+    font-family: var(--serif); font-size: 1.55rem; font-weight: 700;
+    margin: 2.5rem 0 0.9rem; color: var(--accent);
+    border-bottom: 1px solid var(--rule); padding-bottom: 0.4rem;
+  }
+  h3 { font-family: var(--serif); font-size: 1.18rem; font-weight: 700; margin: 1.8rem 0 0.6rem; color: var(--accent); }
+  h4 { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin: 1.3rem 0 0.4rem; }
+  p { margin: 0 0 1rem; }
+  ul, ol { margin: 0 0 1rem 1.4rem; }
+  li { margin-bottom: 0.3rem; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  strong { font-weight: 600; }
+  code {
+    font-family: var(--mono); font-size: 0.86em; background: var(--highlight);
+    padding: 0.12em 0.36em; border-radius: 3px;
+  }
+  pre {
+    background: #10233a; color: #dde8f2; padding: 1.1rem 1.3rem; border-radius: 4px;
+    overflow-x: auto; margin: 0 0 1.2rem; font-size: 0.82rem; line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 0 0 1.4rem;
+    font-size: 0.88rem; background: var(--card);
+  }
+  th, td { border: 1px solid var(--rule); padding: 0.5rem 0.7rem; text-align: left; vertical-align: top; }
+  th { background: var(--highlight); font-weight: 600; font-family: var(--sans); }
+  blockquote {
+    border-left: 3px solid var(--accent2); background: var(--highlight);
+    padding: 0.9rem 1.2rem; margin: 0 0 1.2rem; font-style: italic;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .generated-note {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+    border-top: 1px solid var(--rule); margin-top: 3.5rem; padding-top: 1rem;
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 2rem 16px 4rem; }
+    h1 { font-size: 1.7rem; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print { .sidebar { display: none; } .main { margin-left: 0; } }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand">Roadscene Analyser<br>Project Documentation</div>
+  <nav><a href="README.html">Index</a>
+    <span class="nav-section">Why and what</span>
+    <a href="01-project-brief.html">01. Project Brief</a>
+    <a href="02-business-requirements.html">02. Business Requirements</a>
+    <a href="03-product-requirements.html">03. Product Requirements</a>
+    <a href="04-scope-document.html">04. Scope</a>
+    <span class="nav-section">Behaviour</span>
+    <a href="05-functional-specification.html">05. Functional Specification</a>
+    <a href="13-acceptance-criteria.html">13. Acceptance Criteria</a>
+    <span class="nav-section">How</span>
+    <a href="06-technical-specification.html">06. Technical Specification</a>
+    <a href="07-software-architecture.html">07. Software Architecture</a>
+    <a href="08-uiux-requirements.html">08. UI/UX Requirements</a>
+    <a href="09-api-integration-requirements.html">09. API / Integration</a>
+    <a href="10-database-requirements.html" class="active">10. Database</a>
+    <a href="11-security-requirements.html">11. Security</a>
+    <a href="12-testing-qa-requirements.html">12. Testing and QA</a>
+    <span class="nav-section">Delivery</span>
+    <a href="14-project-plan.html">14. Project Plan</a>
+    <a href="15-statement-of-work.html">15. Statement of Work</a>
+    <a href="16-change-request-process.html">16. Change Requests</a>
+    <a href="17-deployment-plan.html">17. Deployment Plan</a>
+    <a href="18-handover-requirements.html">18. Handover</a></nav>
+</aside>
+<main class="main">
+<h1 id="10-database-requirements">10 — Database Requirements</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Document</strong></td>
+<td>Database Requirements</td>
+</tr>
+<tr>
+<td><strong>Project</strong></td>
+<td>Roadscene Analyser <em>(working title)</em></td>
+</tr>
+<tr>
+<td><strong>Version</strong></td>
+<td>0.1 — Draft</td>
+</tr>
+<tr>
+<td><strong>Date</strong></td>
+<td>2026-12-13</td>
+</tr>
+<tr>
+<td><strong>Owner</strong></td>
+<td>Kumbirai Shonhiwa</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Draft for review</td>
+</tr>
+<tr>
+<td><strong>Context file</strong></td>
+<td><a href="../../../.claude/context/06-data-and-db.md"><code>.claude/context/06-data-and-db.md</code></a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="changelog">Changelog</h3>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Author</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>2026-12-13</td>
+<td>K. Shonhiwa</td>
+<td>Initial draft</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-purpose">1. Purpose</h2>
+<p>Defines the data structures, their relationships, and the rules governing storage, retention and deletion.</p>
+<h2 id="2-principles">2. Principles</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Principle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DP1</td>
+<td>Every table holding user content reaches <code>users</code> by a foreign key — ownership lives in the schema, not only in application code</td>
+</tr>
+<tr>
+<td>DP2</td>
+<td>Binary content lives in object storage; the database holds metadata and references</td>
+</tr>
+<tr>
+<td>DP3</td>
+<td>Timestamps are <code>timestamptz</code> in UTC; formatting is the client's problem</td>
+</tr>
+<tr>
+<td>DP4</td>
+<td>Cascade behaviour is explicit on every foreign key</td>
+</tr>
+<tr>
+<td>DP5</td>
+<td>Migrations are versioned, reversible where possible, and never run automatically at application start</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-entity-relationships">3. Entity relationships</h2>
+<pre><code>users 1───∞ jobs 1───∞ tracks 1───∞ track_boxes
+  │
+  └───∞ api_keys        (reserved, unused at v1)
+</code></pre>
+<h2 id="4-tables">4. Tables</h2>
+<h3 id="41-users">4.1 <code>users</code></h3>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>uuid PK</td>
+<td></td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td>citext unique not null</td>
+<td>Case-insensitive</td>
+</tr>
+<tr>
+<td><code>password_hash</code></td>
+<td>text not null</td>
+<td>Argon2id</td>
+</tr>
+<tr>
+<td><code>role</code></td>
+<td>text not null default <code>'user'</code></td>
+<td><code>user</code> | <code>admin</code></td>
+</tr>
+<tr>
+<td><code>is_active</code></td>
+<td>boolean not null default true</td>
+<td></td>
+</tr>
+<tr>
+<td><code>created_at</code></td>
+<td>timestamptz not null</td>
+<td></td>
+</tr>
+<tr>
+<td><code>last_login_at</code></td>
+<td>timestamptz</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Index: unique on <code>email</code>.</p>
+<h3 id="42-jobs">4.2 <code>jobs</code></h3>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>uuid PK</td>
+<td></td>
+</tr>
+<tr>
+<td><code>user_id</code></td>
+<td>uuid FK → <code>users.id</code> ON DELETE CASCADE</td>
+<td></td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>text not null</td>
+<td><code>created</code> | <code>uploaded</code> | <code>queued</code> | <code>processing</code> | <code>completed</code> | <code>failed</code> | <code>cancelled</code></td>
+</tr>
+<tr>
+<td><code>stage</code></td>
+<td>text</td>
+<td><code>validating</code> … <code>annotating</code></td>
+</tr>
+<tr>
+<td><code>progress</code></td>
+<td>numeric(4,3)</td>
+<td>0.000–1.000</td>
+</tr>
+<tr>
+<td><code>original_filename</code></td>
+<td>text</td>
+<td>Metadata only — <strong>never</strong> used to build a storage key or path</td>
+</tr>
+<tr>
+<td><code>size_bytes</code></td>
+<td>bigint</td>
+<td></td>
+</tr>
+<tr>
+<td><code>duration_s</code></td>
+<td>numeric(8,2)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>source_fps</code></td>
+<td>numeric(6,3)</td>
+<td>As uploaded</td>
+</tr>
+<tr>
+<td><code>working_fps</code></td>
+<td>numeric(6,3)</td>
+<td>After resampling — 10</td>
+</tr>
+<tr>
+<td><code>frame_count</code></td>
+<td>integer</td>
+<td>Frames actually processed</td>
+</tr>
+<tr>
+<td><code>width</code>, <code>height</code></td>
+<td>integer</td>
+<td></td>
+</tr>
+<tr>
+<td><code>codec</code></td>
+<td>text</td>
+<td></td>
+</tr>
+<tr>
+<td><code>storage_key_source</code></td>
+<td>text</td>
+<td></td>
+</tr>
+<tr>
+<td><code>storage_key_annotated</code></td>
+<td>text</td>
+<td></td>
+</tr>
+<tr>
+<td><code>model_version</code></td>
+<td>text</td>
+<td>Recorded, never inferred</td>
+</tr>
+<tr>
+<td><code>detector_version</code></td>
+<td>text</td>
+<td></td>
+</tr>
+<tr>
+<td><code>error_code</code></td>
+<td>text</td>
+<td></td>
+</tr>
+<tr>
+<td><code>error_detail</code></td>
+<td>text</td>
+<td>Internal; not returned verbatim to clients</td>
+</tr>
+<tr>
+<td><code>created_at</code>, <code>started_at</code>, <code>finished_at</code></td>
+<td>timestamptz</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Indexes: <code>(user_id, created_at DESC)</code> for the dashboard; <code>(status)</code> for operational queries.</p>
+<h3 id="43-tracks">4.3 <code>tracks</code></h3>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>uuid PK</td>
+<td></td>
+</tr>
+<tr>
+<td><code>job_id</code></td>
+<td>uuid FK → <code>jobs.id</code> ON DELETE CASCADE</td>
+<td></td>
+</tr>
+<tr>
+<td><code>track_id</code></td>
+<td>integer not null</td>
+<td>Tracker's identifier, unique within the job</td>
+</tr>
+<tr>
+<td><code>label</code></td>
+<td>text not null</td>
+<td>One of the five classes</td>
+</tr>
+<tr>
+<td><code>confidence</code></td>
+<td>numeric(5,4) not null</td>
+<td>Classifier softmax maximum, averaged across windows</td>
+</tr>
+<tr>
+<td><code>uncertain</code></td>
+<td>boolean not null</td>
+<td>Below the display threshold</td>
+</tr>
+<tr>
+<td><code>class_probabilities</code></td>
+<td>jsonb not null</td>
+<td>Full five-class distribution</td>
+</tr>
+<tr>
+<td><code>first_frame</code>, <code>last_frame</code></td>
+<td>integer not null</td>
+<td></td>
+</tr>
+<tr>
+<td><code>windows_classified</code></td>
+<td>smallint not null</td>
+<td></td>
+</tr>
+<tr>
+<td><code>detector_confidence_mean</code></td>
+<td>numeric(5,4)</td>
+<td><strong>Distinct from <code>confidence</code></strong></td>
+</tr>
+</tbody>
+</table>
+<p>Indexes: <code>(job_id)</code>; unique <code>(job_id, track_id)</code>.</p>
+<h3 id="44-track_boxes">4.4 <code>track_boxes</code></h3>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>bigserial PK</td>
+<td></td>
+</tr>
+<tr>
+<td><code>track_id</code></td>
+<td>uuid FK → <code>tracks.id</code> ON DELETE CASCADE</td>
+<td></td>
+</tr>
+<tr>
+<td><code>frame_index</code></td>
+<td>integer not null</td>
+<td>Index in the <strong>resampled</strong> 10 fps sequence</td>
+</tr>
+<tr>
+<td><code>x</code>, <code>y</code>, <code>w</code>, <code>h</code></td>
+<td>integer not null</td>
+<td>Pixels, original resolution</td>
+</tr>
+<tr>
+<td><code>detector_confidence</code></td>
+<td>numeric(5,4)</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Index: <code>(track_id, frame_index)</code>.</p>
+<p><strong>This is the volume table.</strong> A 30-second clip at 10 fps with 15 objects produces up to ~4,500 rows. Acceptable, but it must never be returned unpaginated, and it is the first candidate for a retention sweep — the annotated video already encodes the same information visually.</p>
+<h3 id="45-api_keys-reserved">4.5 <code>api_keys</code> — reserved</h3>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>uuid PK</td>
+</tr>
+<tr>
+<td><code>user_id</code></td>
+<td>uuid FK → <code>users.id</code> ON DELETE CASCADE</td>
+</tr>
+<tr>
+<td><code>key_hash</code></td>
+<td>text not null</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>text</td>
+</tr>
+<tr>
+<td><code>created_at</code>, <code>last_used_at</code>, <code>revoked_at</code></td>
+<td>timestamptz</td>
+</tr>
+</tbody>
+</table>
+<p>Designed now, unused at v1. No endpoint reads it. Recorded here so its presence in migrations is traceable.</p>
+<h2 id="5-object-storage-layout">5. Object storage layout</h2>
+<pre><code>uploads/{user_id}/{job_id}/source.{ext}
+outputs/{user_id}/{job_id}/annotated.mp4
+outputs/{user_id}/{job_id}/results.json
+thumbnails/{user_id}/{job_id}/{track_id}.jpg
+models/{model_version}/checkpoint.pt
+</code></pre>
+<p><code>user_id</code> leads every user-content key so a misconfigured policy fails closed and account deletion becomes a single prefix operation.</p>
+<p>Storage keys are derived from UUIDs. The uploaded filename is stored as metadata and never used to construct a key, a path or a command.</p>
+<h2 id="6-data-integrity">6. Data integrity</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DI1</td>
+<td><code>status</code> and <code>stage</code> constrained to their enumerated values</td>
+</tr>
+<tr>
+<td>DI2</td>
+<td><code>progress</code> between 0 and 1</td>
+</tr>
+<tr>
+<td>DI3</td>
+<td><code>last_frame &gt;= first_frame</code></td>
+</tr>
+<tr>
+<td>DI4</td>
+<td><code>label</code> constrained to the five classes</td>
+</tr>
+<tr>
+<td>DI5</td>
+<td>Deleting a user cascades to jobs, tracks and boxes</td>
+</tr>
+<tr>
+<td>DI6</td>
+<td>Deleting a job cascades to its tracks and boxes, and triggers removal of its storage prefix</td>
+</tr>
+<tr>
+<td>DI7</td>
+<td>Every job in a terminal state has <code>finished_at</code> set</td>
+</tr>
+</tbody>
+</table>
+<p>Storage cleanup is <strong>not</strong> transactional with the database. A deletion that removes rows but fails on storage must leave a recoverable record — a reconciliation sweep is required, not optional.</p>
+<h2 id="7-retention">7. Retention</h2>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Retention</th>
+<th>Rationale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source video</td>
+<td>Configurable, proposed 30 days</td>
+<td>Largest object; sensitive; no longer needed once processed</td>
+</tr>
+<tr>
+<td>Annotated video</td>
+<td>While the job exists</td>
+<td>The primary deliverable</td>
+</tr>
+<tr>
+<td>Results JSON and rows</td>
+<td>While the job exists</td>
+<td>Small</td>
+</tr>
+<tr>
+<td><code>track_boxes</code></td>
+<td>While the job exists; sweep candidate</td>
+<td>Volume</td>
+</tr>
+<tr>
+<td>Scratch frames</td>
+<td>Deleted at terminal state</td>
+<td>Never user-visible</td>
+</tr>
+<tr>
+<td>Deleted account</td>
+<td>All data removed, synchronously where possible</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Uploaded dashcam footage records identifiable people, vehicles and locations. It is treated as personal data: stated retention, user-initiated deletion, no third-party transmission.</p>
+<h2 id="8-migrations">8. Migrations</h2>
+<p>Alembic. One migration per schema change, committed with the code that requires it. Run as an explicit deployment step by a one-shot container, never on application start — concurrent workers racing a schema change is a poor way to discover a problem. Backward-compatible for one release (expand now, contract later) so rollback works. No destructive migration without a documented rollback.</p>
+<h2 id="9-backup-and-recovery">9. Backup and recovery</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BR1</td>
+<td>Nightly logical backup of PostgreSQL</td>
+</tr>
+<tr>
+<td>BR2</td>
+<td>Backups verified by restoring to a clean instance — not by the backup command exiting zero</td>
+</tr>
+<tr>
+<td>BR3</td>
+<td>Object storage versioning or a separate lifecycle backup</td>
+</tr>
+<tr>
+<td>BR4</td>
+<td>Documented recovery procedure with a measured restore time</td>
+</tr>
+</tbody>
+</table>
+<h2 id="10-performance-expectations">10. Performance expectations</h2>
+<p>Small by database standards. The dashboard query <code>(user_id, created_at DESC)</code> is the hot path. <code>track_boxes</code> is the only table expected to grow quickly, and only in proportion to jobs processed.</p>
+<h2 id="11-open-questions">11. Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OQ-10-A</td>
+<td>Source video retention period</td>
+</tr>
+<tr>
+<td>OQ-10-B</td>
+<td>Whether <code>track_boxes</code> stays relational or becomes JSONB on <code>tracks</code></td>
+</tr>
+<tr>
+<td>OQ-10-C</td>
+<td>Soft delete versus hard delete for jobs</td>
+</tr>
+<tr>
+<td>OQ-10-D</td>
+<td>Whether quotas live in the schema or in configuration</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><strong>Previous:</strong> <a href="09-api-integration-requirements.html"><code>09-api-integration-requirements.md</code></a> · <strong>Next:</strong> <a href="11-security-requirements.html"><code>11-security-requirements.md</code></a></p>
+<p class="generated-note">Generated from 10-database-requirements.md by docs/project/build_html.py — do not edit this file. Markdown is the source of truth.</p>
+</main>
+</body>
+</html>

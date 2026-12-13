@@ -1,0 +1,6 @@
+# Dependency for generating the styled HTML documentation set.
+#   pip install -r docs/project/requirements-docs.txt
+#   python docs/project/build_html.py
+#
+# Not required to run the model or the application.
+markdown==3.10

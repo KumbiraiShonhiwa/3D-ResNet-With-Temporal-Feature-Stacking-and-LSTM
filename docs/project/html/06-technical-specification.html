@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>06 — Technical Specification</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0f; --paper: #f5f3ee; --rule: #c8c2b6;
+    --accent: #1a3a5c; --accent2: #b5391a; --accent3: #2d6a4f;
+    --muted: #6b6560; --highlight: #e8e2d5; --card: #fffefb;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+      --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+      --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+    --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+    --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--sans);
+    font-size: 16px; line-height: 1.75; font-weight: 300;
+  }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 250px; height: 100vh;
+    background: #16293f; color: #dde5ef; padding: 2rem 0;
+    z-index: 100; overflow-y: auto;
+  }
+  .sidebar-brand {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #7fa8cc; padding: 0 1.4rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 1.2rem; line-height: 1.5;
+  }
+  .sidebar nav a {
+    display: block; padding: 0.38rem 1.4rem; color: #c3d2e2;
+    text-decoration: none; font-size: 0.82rem; border-left: 2px solid transparent;
+  }
+  .sidebar nav a:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .sidebar nav a.active {
+    border-left-color: #7fa8cc; background: rgba(127,168,204,0.14);
+    color: #fff; font-weight: 500;
+  }
+  .nav-section {
+    display: block; padding: 1rem 1.4rem 0.35rem; font-family: var(--mono);
+    font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: #6f8aa6;
+  }
+  .main { margin-left: 250px; padding: 3.5rem 4rem 6rem; max-width: 62rem; }
+  .doc-meta {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem;
+  }
+  h1 {
+    font-family: var(--serif); font-size: 2.3rem; font-weight: 900;
+    line-height: 1.15; margin: 0 0 1.5rem; color: var(--ink); letter-spacing: -0.01em;
+  }
+  h2 {
+    font-family: var(--serif); font-size: 1.55rem; font-weight: 700;
+    margin: 2.5rem 0 0.9rem; color: var(--accent);
+    border-bottom: 1px solid var(--rule); padding-bottom: 0.4rem;
+  }
+  h3 { font-family: var(--serif); font-size: 1.18rem; font-weight: 700; margin: 1.8rem 0 0.6rem; color: var(--accent); }
+  h4 { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin: 1.3rem 0 0.4rem; }
+  p { margin: 0 0 1rem; }
+  ul, ol { margin: 0 0 1rem 1.4rem; }
+  li { margin-bottom: 0.3rem; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  strong { font-weight: 600; }
+  code {
+    font-family: var(--mono); font-size: 0.86em; background: var(--highlight);
+    padding: 0.12em 0.36em; border-radius: 3px;
+  }
+  pre {
+    background: #10233a; color: #dde8f2; padding: 1.1rem 1.3rem; border-radius: 4px;
+    overflow-x: auto; margin: 0 0 1.2rem; font-size: 0.82rem; line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 0 0 1.4rem;
+    font-size: 0.88rem; background: var(--card);
+  }
+  th, td { border: 1px solid var(--rule); padding: 0.5rem 0.7rem; text-align: left; vertical-align: top; }
+  th { background: var(--highlight); font-weight: 600; font-family: var(--sans); }
+  blockquote {
+    border-left: 3px solid var(--accent2); background: var(--highlight);
+    padding: 0.9rem 1.2rem; margin: 0 0 1.2rem; font-style: italic;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .generated-note {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+    border-top: 1px solid var(--rule); margin-top: 3.5rem; padding-top: 1rem;
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 2rem 16px 4rem; }
+    h1 { font-size: 1.7rem; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print { .sidebar { display: none; } .main { margin-left: 0; } }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand">Roadscene Analyser<br>Project Documentation</div>
+  <nav><a href="README.html">Index</a>
+    <span class="nav-section">Why and what</span>
+    <a href="01-project-brief.html">01. Project Brief</a>
+    <a href="02-business-requirements.html">02. Business Requirements</a>
+    <a href="03-product-requirements.html">03. Product Requirements</a>
+    <a href="04-scope-document.html">04. Scope</a>
+    <span class="nav-section">Behaviour</span>
+    <a href="05-functional-specification.html">05. Functional Specification</a>
+    <a href="13-acceptance-criteria.html">13. Acceptance Criteria</a>
+    <span class="nav-section">How</span>
+    <a href="06-technical-specification.html" class="active">06. Technical Specification</a>
+    <a href="07-software-architecture.html">07. Software Architecture</a>
+    <a href="08-uiux-requirements.html">08. UI/UX Requirements</a>
+    <a href="09-api-integration-requirements.html">09. API / Integration</a>
+    <a href="10-database-requirements.html">10. Database</a>
+    <a href="11-security-requirements.html">11. Security</a>
+    <a href="12-testing-qa-requirements.html">12. Testing and QA</a>
+    <span class="nav-section">Delivery</span>
+    <a href="14-project-plan.html">14. Project Plan</a>
+    <a href="15-statement-of-work.html">15. Statement of Work</a>
+    <a href="16-change-request-process.html">16. Change Requests</a>
+    <a href="17-deployment-plan.html">17. Deployment Plan</a>
+    <a href="18-handover-requirements.html">18. Handover</a></nav>
+</aside>
+<main class="main">
+<h1 id="06-technical-specification">06 — Technical Specification</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Document</strong></td>
+<td>Technical Specification</td>
+</tr>
+<tr>
+<td><strong>Project</strong></td>
+<td>Roadscene Analyser <em>(working title)</em></td>
+</tr>
+<tr>
+<td><strong>Version</strong></td>
+<td>0.1 — Draft</td>
+</tr>
+<tr>
+<td><strong>Date</strong></td>
+<td>2026-12-13</td>
+</tr>
+<tr>
+<td><strong>Owner</strong></td>
+<td>Kumbirai Shonhiwa</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Draft for review</td>
+</tr>
+<tr>
+<td><strong>Context files</strong></td>
+<td><a href="../../../.claude/context/03-model-serving.md"><code>03-model-serving</code></a>, <a href="../../../.claude/context/02-detection-tracking.md"><code>02-detection-tracking</code></a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="changelog">Changelog</h3>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Author</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>2026-12-13</td>
+<td>K. Shonhiwa</td>
+<td>Initial draft</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-purpose">1. Purpose</h2>
+<p>Defines technical expectations and constraints: the stack, the machine-learning changes required, and the limits the implementation must respect.</p>
+<h2 id="2-technology-stack">2. Technology stack</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Technology</th>
+<th>Version</th>
+<th>Rationale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Language (backend)</td>
+<td>Python</td>
+<td>3.12</td>
+<td>Matches the existing pipeline; worker imports <code>src/</code> directly</td>
+</tr>
+<tr>
+<td>API framework</td>
+<td>FastAPI</td>
+<td>latest stable</td>
+<td>Async, Pydantic validation, OpenAPI generated from code</td>
+</tr>
+<tr>
+<td>ASGI server</td>
+<td>Uvicorn</td>
+<td>latest stable</td>
+<td></td>
+</tr>
+<tr>
+<td>Task queue</td>
+<td>Celery</td>
+<td>5.x</td>
+<td>Mature, well understood</td>
+</tr>
+<tr>
+<td>Broker / backend</td>
+<td>Redis</td>
+<td>7.x</td>
+<td>Broker and result backend</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>PostgreSQL</td>
+<td>16</td>
+<td>Relational integrity for ownership</td>
+</tr>
+<tr>
+<td>ORM / migrations</td>
+<td>SQLAlchemy 2.x / Alembic</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Object storage</td>
+<td>S3-compatible</td>
+<td>MinIO locally</td>
+<td>Private buckets, presigned access</td>
+</tr>
+<tr>
+<td>ML framework</td>
+<td>PyTorch</td>
+<td>2.7.1 + cu118</td>
+<td>Already pinned in <code>requirements.txt</code></td>
+</tr>
+<tr>
+<td>Vision</td>
+<td>torchvision</td>
+<td>0.22.1 + cu118</td>
+<td>Supplies both <code>r3d_18</code> and the detector</td>
+</tr>
+<tr>
+<td>Video I/O</td>
+<td>ffmpeg / ffprobe</td>
+<td>6.x</td>
+<td>Decode, probe, re-encode</td>
+</tr>
+<tr>
+<td>Frontend</td>
+<td>React + Vite + TypeScript</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Containerisation</td>
+<td>Docker + Compose</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="21-why-the-worker-imports-src-directly">2.1 Why the worker imports <code>src/</code> directly</h3>
+<p>No serving boundary, no export step, no second copy of preprocessing to drift out of sync with training. The worker is the same Python process family as the training code, which is what makes the preprocessing-parity test (AC-5.3) possible at all.</p>
+<h2 id="3-machine-learning-changes">3. Machine-learning changes</h2>
+<h3 id="31-the-problem">3.1 The problem</h3>
+<p>The model's geometry branch consumes 17 channels derived from the LiDAR box pose: <code>tx, ty, tz, rx, ry, rz, w, h, l</code> plus eight motion channels. An uploaded video has no LiDAR, no calibration and no 3D box.</p>
+<h3 id="32-2d-pseudo-geometry-17-channels">3.2 2D pseudo-geometry — 17 channels</h3>
+<p><code>config.NUM_GEOMETRY_FEATURES</code> stays <strong>17</strong>, so <code>geometry_encoder</code>, the 192-channel fusion and every downstream dimension are untouched. The architecture does not change; only what feeds the geometry branch does.</p>
+<p><strong>Base channels (9)</strong> — from the box <code>(u_min, v_min, u_max, v_max)</code> in pixels, normalised by frame dimensions:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Channel</th>
+<th>Definition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>cx</code></td>
+<td>centre x ÷ frame width</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>cy</code></td>
+<td>centre y ÷ frame height</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>w</code></td>
+<td>box width ÷ frame width</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>h</code></td>
+<td>box height ÷ frame height</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>area</code></td>
+<td><code>w × h</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>aspect</code></td>
+<td><code>w ÷ max(h, ε)</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>y_bottom</code></td>
+<td><code>v_max</code> ÷ frame height — ground contact, the strongest monocular depth cue available</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>scale_proxy</code></td>
+<td><code>1 ÷ max(h, ε)</code>, clipped — inverse height as a distance proxy</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>confidence</code></td>
+<td>detector score; 1.0 in training, where boxes are ground truth</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Derived channels (8)</strong> — first differences, zero-filled at index 0, following the existing <code>derive_motion_features</code> pattern:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Channel</th>
+<th>Definition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10–11</td>
+<td><code>vx, vy</code></td>
+<td>Δ<code>cx</code>, Δ<code>cy</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>speed</code></td>
+<td>‖(<code>vx</code>, <code>vy</code>)‖</td>
+</tr>
+<tr>
+<td>13–14</td>
+<td><code>ax, ay</code></td>
+<td>Δ<code>vx</code>, Δ<code>vy</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>accel</code></td>
+<td>‖(<code>ax</code>, <code>ay</code>)‖</td>
+</tr>
+<tr>
+<td>16–17</td>
+<td><code>dw, dh</code></td>
+<td>Δ<code>w</code>, Δ<code>h</code> — scale change, i.e. approach or recession</td>
+</tr>
+</tbody>
+</table>
+<h3 id="33-what-is-lost-and-why-we-accept-it">3.3 What is lost, and why we accept it</h3>
+<p>The LiDAR channels carry <strong>metric 3D size in metres</strong>. A Van and a Truck differ measurably in width, height and length; in a 2D box they differ mostly in apparent size, which is confounded with distance. Van is already the weakest vehicle class (AP 0.664, and 15 of 23 total errors are Car↔Van).</p>
+<p><strong>Expect a drop.</strong> It will be measured and published, not tuned away.</p>
+<h3 id="34-required-change-to-existing-code">3.4 Required change to existing code</h3>
+<p><code>src/dataset.py</code> → <code>build_crop_cache</code> already computes the projected, expanded, clipped 2D box but persists only the crop. It must additionally persist:</p>
+<ul>
+<li><code>boxes</code> — <code>(L, 4)</code> array of the clipped box per frame</li>
+<li><code>frame_size</code> — <code>(width, height)</code> for normalisation</li>
+</ul>
+<p>The cache is then rebuilt (<code>build_crop_cache(overwrite=True)</code>, ~100 s). This is the only change this project makes to the existing pipeline.</p>
+<h3 id="35-box-jitter-augmentation">3.5 Box-jitter augmentation</h3>
+<p>Training boxes are ground truth; inference boxes come from a detector. Without mitigation the model meets a distribution at inference it never saw in training.</p>
+<p>During retraining, each box is perturbed before cropping and before pseudo-geometry derivation — centre and size jittered by a random fraction (proposed ±5%, resampled per window), and <code>confidence</code> sampled rather than fixed at 1.0 so the channel is not a constant the model learns to ignore.</p>
+<h3 id="36-production-checkpoint">3.6 Production checkpoint</h3>
+<p><strong>No current training mode produces a deployable model.</strong> <code>--mode cv</code> and <code>--mode ablation</code> train per fold and discard; only <code>--mode end2end</code> saves <code>runs/end2end_model.pt</code>, and that path has never been run to completion.</p>
+<p>A new <code>--mode production</code> trains one model on all nine sequences and writes a versioned checkpoint containing <code>state_dict</code>, <code>geometry_stats</code>, head name, class map, training-run identifier and a SHA-256. Cross-validation remains the honest performance estimate; the production model is simply fitted on everything available.</p>
+<h3 id="37-detector">3.7 Detector</h3>
+<p><code>torchvision.models.detection.fasterrcnn_resnet50_fpn</code>, COCO weights, frozen, <code>eval()</code>.</p>
+<p><strong>Chosen on licensing grounds.</strong> YOLO (Ultralytics) is faster and more accurate off the shelf but is AGPL-3.0, whose network-use copyleft would oblige source disclosure for a hosted service. Faster R-CNN is BSD-3 via torchvision, already a dependency, and adds no obligation. Recorded here so the trade-off is not silently revisited.</p>
+<h3 id="38-tracker">3.8 Tracker</h3>
+<p>Requirements rather than a fixed library: permissive licence (not the AGPL bundle), stable integer identifiers, tolerance of short occlusions, no appearance embedding required. IoU plus Kalman, in the SORT/ByteTrack family. Selection is OQ-06-A.</p>
+<h2 id="4-inference-constraints">4. Inference constraints</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Constraint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TC1</td>
+<td>Inference preprocessing must match training preprocessing exactly — margin 0.15, minimum 4 px, 112×112, same interpolation, RGB order, Kinetics normalisation imported from <code>src/dataset.py</code></td>
+</tr>
+<tr>
+<td>TC2</td>
+<td>Masking is load-bearing: padded steps zeroed on both branches, LSTM packed to true lengths, pooling masked</td>
+</tr>
+<tr>
+<td>TC3</td>
+<td>Frames resampled to 10 fps to match the training frame rate</td>
+</tr>
+<tr>
+<td>TC4</td>
+<td>Detector and classifier must co-reside within the GPU memory budget; measured, not assumed</td>
+</tr>
+<tr>
+<td>TC5</td>
+<td>Models load once per worker process, never per task</td>
+</tr>
+<tr>
+<td>TC6</td>
+<td>All inference under <code>torch.inference_mode()</code> with autocast</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-performance-expectations">5. Performance expectations</h2>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Expectation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dev GPU</td>
+<td>RTX 3050, 6 GB — the classifier alone measured 0.63 GB peak at batch size 4</td>
+</tr>
+<tr>
+<td>Dominant cost</td>
+<td>Per-frame detection, not classification</td>
+</tr>
+<tr>
+<td>Target</td>
+<td>Within 3× real time for accepted durations <em>(provisional — OQ-03-A)</em></td>
+</tr>
+<tr>
+<td>Worker concurrency</td>
+<td>1 — a single GPU</td>
+</tr>
+<tr>
+<td>Scaling</td>
+<td>Add worker processes on additional GPUs; no code change required</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-non-functional-technical-requirements">6. Non-functional technical requirements</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NFT1</td>
+<td>All configuration from environment variables, validated at startup by a Pydantic settings model that fails loudly</td>
+</tr>
+<tr>
+<td>NFT2</td>
+<td>Structured JSON logging with a request identifier</td>
+</tr>
+<tr>
+<td>NFT3</td>
+<td>Health endpoints distinguishing liveness from readiness</td>
+</tr>
+<tr>
+<td>NFT4</td>
+<td>Dependencies pinned; new dependencies require a licence check</td>
+</tr>
+<tr>
+<td>NFT5</td>
+<td>Deterministic seeding retained via the existing <code>src/utils.set_seed</code></td>
+</tr>
+<tr>
+<td>NFT6</td>
+<td>No code branches on environment; behaviour differs only by configuration</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-open-questions">7. Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OQ-06-A</td>
+<td>Tracker library selection</td>
+</tr>
+<tr>
+<td>OQ-06-B</td>
+<td>Jitter magnitude and confidence sampling distribution</td>
+</tr>
+<tr>
+<td>OQ-06-C</td>
+<td>Whether the staged fine-tune is completed before the production fit</td>
+</tr>
+<tr>
+<td>OQ-06-D</td>
+<td>Inference batch size on the target GPU</td>
+</tr>
+<tr>
+<td>OQ-06-E</td>
+<td>Whether <code>confidence</code> earns its channel or a tenth geometric feature would serve better</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><strong>Previous:</strong> <a href="05-functional-specification.html"><code>05-functional-specification.md</code></a> · <strong>Next:</strong> <a href="07-software-architecture.html"><code>07-software-architecture.md</code></a></p>
+<p class="generated-note">Generated from 06-technical-specification.md by docs/project/build_html.py — do not edit this file. Markdown is the source of truth.</p>
+</main>
+</body>
+</html>

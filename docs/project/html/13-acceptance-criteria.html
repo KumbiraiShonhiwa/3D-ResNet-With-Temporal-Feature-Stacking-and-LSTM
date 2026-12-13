@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>13 — Acceptance Criteria</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0f; --paper: #f5f3ee; --rule: #c8c2b6;
+    --accent: #1a3a5c; --accent2: #b5391a; --accent3: #2d6a4f;
+    --muted: #6b6560; --highlight: #e8e2d5; --card: #fffefb;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+      --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+      --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+    --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+    --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--sans);
+    font-size: 16px; line-height: 1.75; font-weight: 300;
+  }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 250px; height: 100vh;
+    background: #16293f; color: #dde5ef; padding: 2rem 0;
+    z-index: 100; overflow-y: auto;
+  }
+  .sidebar-brand {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #7fa8cc; padding: 0 1.4rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 1.2rem; line-height: 1.5;
+  }
+  .sidebar nav a {
+    display: block; padding: 0.38rem 1.4rem; color: #c3d2e2;
+    text-decoration: none; font-size: 0.82rem; border-left: 2px solid transparent;
+  }
+  .sidebar nav a:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .sidebar nav a.active {
+    border-left-color: #7fa8cc; background: rgba(127,168,204,0.14);
+    color: #fff; font-weight: 500;
+  }
+  .nav-section {
+    display: block; padding: 1rem 1.4rem 0.35rem; font-family: var(--mono);
+    font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: #6f8aa6;
+  }
+  .main { margin-left: 250px; padding: 3.5rem 4rem 6rem; max-width: 62rem; }
+  .doc-meta {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem;
+  }
+  h1 {
+    font-family: var(--serif); font-size: 2.3rem; font-weight: 900;
+    line-height: 1.15; margin: 0 0 1.5rem; color: var(--ink); letter-spacing: -0.01em;
+  }
+  h2 {
+    font-family: var(--serif); font-size: 1.55rem; font-weight: 700;
+    margin: 2.5rem 0 0.9rem; color: var(--accent);
+    border-bottom: 1px solid var(--rule); padding-bottom: 0.4rem;
+  }
+  h3 { font-family: var(--serif); font-size: 1.18rem; font-weight: 700; margin: 1.8rem 0 0.6rem; color: var(--accent); }
+  h4 { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin: 1.3rem 0 0.4rem; }
+  p { margin: 0 0 1rem; }
+  ul, ol { margin: 0 0 1rem 1.4rem; }
+  li { margin-bottom: 0.3rem; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  strong { font-weight: 600; }
+  code {
+    font-family: var(--mono); font-size: 0.86em; background: var(--highlight);
+    padding: 0.12em 0.36em; border-radius: 3px;
+  }
+  pre {
+    background: #10233a; color: #dde8f2; padding: 1.1rem 1.3rem; border-radius: 4px;
+    overflow-x: auto; margin: 0 0 1.2rem; font-size: 0.82rem; line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 0 0 1.4rem;
+    font-size: 0.88rem; background: var(--card);
+  }
+  th, td { border: 1px solid var(--rule); padding: 0.5rem 0.7rem; text-align: left; vertical-align: top; }
+  th { background: var(--highlight); font-weight: 600; font-family: var(--sans); }
+  blockquote {
+    border-left: 3px solid var(--accent2); background: var(--highlight);
+    padding: 0.9rem 1.2rem; margin: 0 0 1.2rem; font-style: italic;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .generated-note {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+    border-top: 1px solid var(--rule); margin-top: 3.5rem; padding-top: 1rem;
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 2rem 16px 4rem; }
+    h1 { font-size: 1.7rem; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print { .sidebar { display: none; } .main { margin-left: 0; } }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand">Roadscene Analyser<br>Project Documentation</div>
+  <nav><a href="README.html">Index</a>
+    <span class="nav-section">Why and what</span>
+    <a href="01-project-brief.html">01. Project Brief</a>
+    <a href="02-business-requirements.html">02. Business Requirements</a>
+    <a href="03-product-requirements.html">03. Product Requirements</a>
+    <a href="04-scope-document.html">04. Scope</a>
+    <span class="nav-section">Behaviour</span>
+    <a href="05-functional-specification.html">05. Functional Specification</a>
+    <a href="13-acceptance-criteria.html" class="active">13. Acceptance Criteria</a>
+    <span class="nav-section">How</span>
+    <a href="06-technical-specification.html">06. Technical Specification</a>
+    <a href="07-software-architecture.html">07. Software Architecture</a>
+    <a href="08-uiux-requirements.html">08. UI/UX Requirements</a>
+    <a href="09-api-integration-requirements.html">09. API / Integration</a>
+    <a href="10-database-requirements.html">10. Database</a>
+    <a href="11-security-requirements.html">11. Security</a>
+    <a href="12-testing-qa-requirements.html">12. Testing and QA</a>
+    <span class="nav-section">Delivery</span>
+    <a href="14-project-plan.html">14. Project Plan</a>
+    <a href="15-statement-of-work.html">15. Statement of Work</a>
+    <a href="16-change-request-process.html">16. Change Requests</a>
+    <a href="17-deployment-plan.html">17. Deployment Plan</a>
+    <a href="18-handover-requirements.html">18. Handover</a></nav>
+</aside>
+<main class="main">
+<h1 id="13-acceptance-criteria">13 — Acceptance Criteria</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Document</strong></td>
+<td>Acceptance Criteria</td>
+</tr>
+<tr>
+<td><strong>Project</strong></td>
+<td>Roadscene Analyser <em>(working title)</em></td>
+</tr>
+<tr>
+<td><strong>Version</strong></td>
+<td>0.1 — Draft</td>
+</tr>
+<tr>
+<td><strong>Date</strong></td>
+<td>2026-12-13</td>
+</tr>
+<tr>
+<td><strong>Owner</strong></td>
+<td>Kumbirai Shonhiwa</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Draft for review</td>
+</tr>
+<tr>
+<td><strong>Context file</strong></td>
+<td><a href="../../../.claude/context/08-testing-and-qa.md"><code>.claude/context/08-testing-and-qa.md</code></a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="changelog">Changelog</h3>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Author</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>2026-12-13</td>
+<td>K. Shonhiwa</td>
+<td>Initial draft</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-purpose">1. Purpose</h2>
+<p>Defines when a feature, and the project as a whole, is complete. Criteria are written to be verifiable — each one can be demonstrated or measured, and none depends on an opinion.</p>
+<h2 id="2-definition-of-done-any-feature">2. Definition of Done — any feature</h2>
+<p>A feature is done when <strong>all</strong> of the following hold:</p>
+<ol>
+<li>Behaviour matches its specification in <a href="05-functional-specification.html"><code>05-functional-specification.md</code></a></li>
+<li>Automated tests cover the happy path and the failure paths named in the spec</li>
+<li>Error states are handled and surfaced, not swallowed</li>
+<li>It works at 360 px width and is keyboard-navigable where it has a UI</li>
+<li>No secret, credential or user content appears in logs</li>
+<li>The matching <code>.claude/context/</code> file reflects any decision taken while building it</li>
+<li>Linting and type-checking pass</li>
+<li>Any metric quoted names the file in <code>runs/</code> it came from</li>
+</ol>
+<h2 id="3-feature-acceptance-criteria">3. Feature acceptance criteria</h2>
+<p>Given / When / Then. Each references the functional requirement it verifies.</p>
+<h3 id="ac-1-registration-and-sign-in-fs-11-fs-12">AC-1 — Registration and sign-in <em>(FS-1.1, FS-1.2)</em></h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AC-1.1</td>
+<td><strong>Given</strong> a valid unused email and a 12+ character password, <strong>when</strong> I register, <strong>then</strong> my account is created and I am signed in</td>
+</tr>
+<tr>
+<td>AC-1.2</td>
+<td><strong>Given</strong> an email already registered, <strong>when</strong> I register, <strong>then</strong> the response does not reveal that the address exists</td>
+</tr>
+<tr>
+<td>AC-1.3</td>
+<td><strong>Given</strong> wrong credentials, <strong>when</strong> I sign in, <strong>then</strong> the error does not distinguish unknown email from wrong password</td>
+</tr>
+<tr>
+<td>AC-1.4</td>
+<td><strong>Given</strong> repeated failed sign-ins, <strong>when</strong> the limit is passed, <strong>then</strong> further attempts are rate-limited</td>
+</tr>
+<tr>
+<td>AC-1.5</td>
+<td><strong>Given</strong> I am signed in, <strong>when</strong> I delete my account with password confirmation, <strong>then</strong> my user row, jobs, results and stored objects are all removed</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ac-2-upload-fs-21-fs-26">AC-2 — Upload <em>(FS-2.1 – FS-2.6)</em></h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AC-2.1</td>
+<td><strong>Given</strong> the upload screen, <strong>when</strong> it loads, <strong>then</strong> accepted formats, limits and the five classes are stated before I choose a file</td>
+</tr>
+<tr>
+<td>AC-2.2</td>
+<td><strong>Given</strong> an oversized or wrong-format file, <strong>when</strong> I select it, <strong>then</strong> it is rejected client-side with a specific reason and <strong>no bytes are uploaded</strong></td>
+</tr>
+<tr>
+<td>AC-2.3</td>
+<td><strong>Given</strong> a valid file, <strong>when</strong> I upload, <strong>then</strong> progress updates at least every 2 seconds</td>
+</tr>
+<tr>
+<td>AC-2.4</td>
+<td><strong>Given</strong> a file renamed to <code>.mp4</code> that is not a video, <strong>when</strong> the worker probes it, <strong>then</strong> the job fails with <code>NOT_A_VIDEO</code> and no GPU work occurs</td>
+</tr>
+<tr>
+<td>AC-2.5</td>
+<td><strong>Given</strong> an upload in progress, <strong>when</strong> I cancel, <strong>then</strong> the job is abandoned and its partial object cleaned up</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ac-3-processing-fs-3-fs-10">AC-3 — Processing <em>(FS-3, FS-10)</em></h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AC-3.1</td>
+<td><strong>Given</strong> a queued job, <strong>when</strong> processing runs, <strong>then</strong> the reported stage advances through validating → decoding → detecting → tracking → classifying → annotating</td>
+</tr>
+<tr>
+<td>AC-3.2</td>
+<td><strong>Given</strong> a 30 fps upload, <strong>when</strong> it is decoded, <strong>then</strong> frames are resampled to 10 fps and both rates are recorded on the job</td>
+</tr>
+<tr>
+<td>AC-3.3</td>
+<td><strong>Given</strong> a running job, <strong>when</strong> I navigate away and return, <strong>then</strong> the current state is shown correctly</td>
+</tr>
+<tr>
+<td>AC-3.4</td>
+<td><strong>Given</strong> a worker crash mid-job, <strong>when</strong> the worker restarts, <strong>then</strong> the job is retried or marked failed — never left in <code>processing</code> indefinitely</td>
+</tr>
+<tr>
+<td>AC-3.5</td>
+<td><strong>Given</strong> a completed or failed job, <strong>when</strong> it reaches that state, <strong>then</strong> its scratch directory is removed</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ac-4-detection-and-tracking-fs-4-fs-5">AC-4 — Detection and tracking <em>(FS-4, FS-5)</em></h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AC-4.1</td>
+<td><strong>Given</strong> the fixture clip with known contents, <strong>when</strong> detection runs, <strong>then</strong> objects of the six retained COCO types are found and all others discarded</td>
+</tr>
+<tr>
+<td>AC-4.2</td>
+<td><strong>Given</strong> a frame containing a cyclist, <strong>when</strong> overlapping <code>person</code> and <code>bicycle</code> boxes are produced, <strong>then</strong> they merge into one box and one track</td>
+</tr>
+<tr>
+<td>AC-4.3</td>
+<td><strong>Given</strong> an object visible across N frames, <strong>when</strong> tracking runs, <strong>then</strong> it holds one stable <code>track_id</code> throughout</td>
+</tr>
+<tr>
+<td>AC-4.4</td>
+<td><strong>Given</strong> a track shorter than the minimum, <strong>when</strong> classification runs, <strong>then</strong> it is discarded rather than classified</td>
+</tr>
+<tr>
+<td>AC-4.5</td>
+<td><strong>Given</strong> any result, <strong>when</strong> it is returned, <strong>then</strong> no COCO label appears anywhere in it</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ac-5-classification-fs-6-fs-7">AC-5 — Classification <em>(FS-6, FS-7)</em></h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AC-5.1</td>
+<td><strong>Given</strong> a track, <strong>when</strong> it is classified, <strong>then</strong> exactly one label is returned for the whole track with a full five-class probability distribution</td>
+</tr>
+<tr>
+<td>AC-5.2</td>
+<td><strong>Given</strong> a track longer than 32 frames, <strong>when</strong> it is classified, <strong>then</strong> multiple windows are averaged and the count is recorded</td>
+</tr>
+<tr>
+<td>AC-5.3</td>
+<td><strong>Given</strong> a cached KITTI tracklet, <strong>when</strong> its stored box is run through the <strong>inference</strong> preprocessing path, <strong>then</strong> the crop is identical to the cached training crop</td>
+</tr>
+<tr>
+<td>AC-5.4</td>
+<td><strong>Given</strong> a prediction below the uncertainty threshold, <strong>when</strong> it is displayed, <strong>then</strong> it reads as a closest match, not an assertion</td>
+</tr>
+<tr>
+<td>AC-5.5</td>
+<td><strong>Given</strong> any result, <strong>when</strong> it is persisted, <strong>then</strong> the model version is recorded against it</td>
+</tr>
+</tbody>
+</table>
+<p><strong>AC-5.3 is the single most important criterion in this document.</strong> A silent mismatch between training and inference preprocessing degrades accuracy with no visible symptom — the exact failure class catalogued in <code>docs/TEARDOWN.html</code>.</p>
+<h3 id="ac-6-results-fs-8-fs-9">AC-6 — Results <em>(FS-8, FS-9)</em></h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AC-6.1</td>
+<td><strong>Given</strong> a completed job, <strong>when</strong> I open it, <strong>then</strong> I see the annotated video, a per-track table and per-class counts</td>
+</tr>
+<tr>
+<td>AC-6.2</td>
+<td><strong>Given</strong> the results table, <strong>when</strong> I select a track, <strong>then</strong> the player seeks to that track's first frame</td>
+</tr>
+<tr>
+<td>AC-6.3</td>
+<td><strong>Given</strong> a completed job, <strong>when</strong> I download JSON, <strong>then</strong> it matches the documented schema and validates against it</td>
+</tr>
+<tr>
+<td>AC-6.4</td>
+<td><strong>Given</strong> a video where nothing is detected, <strong>when</strong> it completes, <strong>then</strong> the empty result is explained rather than presented as a successful analysis</td>
+</tr>
+<tr>
+<td>AC-6.5</td>
+<td><strong>Given</strong> a deleted job, <strong>when</strong> deletion completes, <strong>then</strong> its rows and its object-store prefix are both gone</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ac-7-security-see-11-security-requirementsmd">AC-7 — Security <em>(see <a href="11-security-requirements.html"><code>11-security-requirements.md</code></a>)</em></h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AC-7.1</td>
+<td><strong>Given</strong> another user's job id, <strong>when</strong> I request it, <strong>then</strong> I receive <strong>404</strong>, not 403</td>
+</tr>
+<tr>
+<td>AC-7.2</td>
+<td><strong>Given</strong> any stored object, <strong>when</strong> accessed without a presigned URL, <strong>then</strong> access is denied</td>
+</tr>
+<tr>
+<td>AC-7.3</td>
+<td><strong>Given</strong> a presigned URL, <strong>when</strong> its expiry passes, <strong>then</strong> it no longer works</td>
+</tr>
+<tr>
+<td>AC-7.4</td>
+<td><strong>Given</strong> a filename containing path traversal or shell metacharacters, <strong>when</strong> it is uploaded, <strong>then</strong> no path or command is affected — storage keys derive from the job UUID</td>
+</tr>
+<tr>
+<td>AC-7.5</td>
+<td><strong>Given</strong> application logs, <strong>when</strong> inspected, <strong>then</strong> they contain no password, token, cookie or presigned URL</td>
+</tr>
+<tr>
+<td>AC-7.6</td>
+<td><strong>Given</strong> a production deployment, <strong>when</strong> probed, <strong>then</strong> no debug mode, stack trace or interactive API docs are exposed</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ac-8-model-quality">AC-8 — Model quality</h3>
+<p>The dataset constrains what can honestly be asserted. The fold standard deviation is <strong>0.149</strong>, so a drop from 0.847 to 0.80 is ordinary fold variation, not a regression. Criteria are set accordingly.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AC-8.1</td>
+<td><strong>Given</strong> the retrained model, <strong>when</strong> leave-one-video-out is run, <strong>then</strong> results are written to <code>runs/</code> and published with that file named</td>
+</tr>
+<tr>
+<td>AC-8.2</td>
+<td><strong>Given</strong> the retrained model, <strong>when</strong> evaluated, <strong>then</strong> fold-mean macro F1 is <strong>not more than one standard deviation below</strong> the 0.847 baseline — i.e. ≥ 0.698</td>
+</tr>
+<tr>
+<td>AC-8.3</td>
+<td><strong>Given</strong> the retrained model, <strong>when</strong> evaluated, <strong>then</strong> pooled accuracy exceeds the 0.802 majority-class baseline</td>
+</tr>
+<tr>
+<td>AC-8.4</td>
+<td><strong>Given</strong> the retrained model, <strong>when</strong> evaluated, <strong>then</strong> <strong>no class has recall 0.0</strong> — collapse onto the majority class is a categorical failure, not a statistical one</td>
+</tr>
+<tr>
+<td>AC-8.5</td>
+<td><strong>Given</strong> ground-truth versus jittered boxes, <strong>when</strong> both are evaluated, <strong>then</strong> the accuracy gap is measured and reported <em>(reported, not gated — there is not yet evidence to set a threshold)</em></td>
+</tr>
+<tr>
+<td>AC-8.6</td>
+<td><strong>Given</strong> any accuracy figure in any document or UI, <strong>when</strong> checked, <strong>then</strong> it traces to a file in <code>runs/</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="ac-9-deployment-and-handover-see-17-18">AC-9 — Deployment and handover <em>(see <a href="17-deployment-plan.html"><code>17</code></a>, <a href="18-handover-requirements.html"><code>18</code></a>)</em></h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AC-9.1</td>
+<td><strong>Given</strong> a clean host and the documentation, <strong>when</strong> a third party follows it, <strong>then</strong> the stack starts and serves the application</td>
+</tr>
+<tr>
+<td>AC-9.2</td>
+<td><strong>Given</strong> a deployment, <strong>when</strong> <code>/api/v1/health/ready</code> is called, <strong>then</strong> it reports database, queue, object store and model status</td>
+</tr>
+<tr>
+<td>AC-9.3</td>
+<td><strong>Given</strong> a deployment, <strong>when</strong> the fixture clip is uploaded, <strong>then</strong> it completes successfully end to end</td>
+</tr>
+<tr>
+<td>AC-9.4</td>
+<td><strong>Given</strong> a failed deployment, <strong>when</strong> rollback is performed, <strong>then</strong> the previous image serves correctly against the current schema</td>
+</tr>
+<tr>
+<td>AC-9.5</td>
+<td><strong>Given</strong> a database backup, <strong>when</strong> restored to a clean instance, <strong>then</strong> the application runs against it</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-project-acceptance">4. Project acceptance</h2>
+<p>The project is complete when:</p>
+<ol>
+<li>Every <strong>Must</strong> requirement in <a href="02-business-requirements.html"><code>02</code></a> and <a href="03-product-requirements.html"><code>03</code></a> is met</li>
+<li>All AC-1 to AC-9 criteria pass</li>
+<li>The retrained model's measured performance is published with its source file</li>
+<li>The application is deployed and reachable over TLS</li>
+<li>Handover items in <a href="18-handover-requirements.html"><code>18-handover-requirements.md</code></a> are transferred and demonstrated</li>
+<li>Open questions are either resolved or recorded as accepted limitations</li>
+</ol>
+<h2 id="5-explicitly-not-acceptance-criteria">5. Explicitly not acceptance criteria</h2>
+<ul>
+<li><strong>A target accuracy figure.</strong> The data cannot support one; see AC-8.2.</li>
+<li><strong>A code-coverage percentage.</strong> Coverage is a diagnostic, not a goal.</li>
+<li><strong>Performance on arbitrary non-road video.</strong> Out of scope per <a href="04-scope-document.html"><code>04-scope-document.md</code></a>.</li>
+</ul>
+<hr />
+<p><strong>Related:</strong> <a href="05-functional-specification.html"><code>05-functional-specification.md</code></a> · <a href="12-testing-qa-requirements.html"><code>12-testing-qa-requirements.md</code></a></p>
+<p class="generated-note">Generated from 13-acceptance-criteria.md by docs/project/build_html.py — do not edit this file. Markdown is the source of truth.</p>
+</main>
+</body>
+</html>

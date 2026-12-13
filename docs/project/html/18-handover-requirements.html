@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>18 — Handover Requirements</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0f; --paper: #f5f3ee; --rule: #c8c2b6;
+    --accent: #1a3a5c; --accent2: #b5391a; --accent3: #2d6a4f;
+    --muted: #6b6560; --highlight: #e8e2d5; --card: #fffefb;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+      --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+      --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+    --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+    --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--sans);
+    font-size: 16px; line-height: 1.75; font-weight: 300;
+  }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 250px; height: 100vh;
+    background: #16293f; color: #dde5ef; padding: 2rem 0;
+    z-index: 100; overflow-y: auto;
+  }
+  .sidebar-brand {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #7fa8cc; padding: 0 1.4rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 1.2rem; line-height: 1.5;
+  }
+  .sidebar nav a {
+    display: block; padding: 0.38rem 1.4rem; color: #c3d2e2;
+    text-decoration: none; font-size: 0.82rem; border-left: 2px solid transparent;
+  }
+  .sidebar nav a:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .sidebar nav a.active {
+    border-left-color: #7fa8cc; background: rgba(127,168,204,0.14);
+    color: #fff; font-weight: 500;
+  }
+  .nav-section {
+    display: block; padding: 1rem 1.4rem 0.35rem; font-family: var(--mono);
+    font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: #6f8aa6;
+  }
+  .main { margin-left: 250px; padding: 3.5rem 4rem 6rem; max-width: 62rem; }
+  .doc-meta {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem;
+  }
+  h1 {
+    font-family: var(--serif); font-size: 2.3rem; font-weight: 900;
+    line-height: 1.15; margin: 0 0 1.5rem; color: var(--ink); letter-spacing: -0.01em;
+  }
+  h2 {
+    font-family: var(--serif); font-size: 1.55rem; font-weight: 700;
+    margin: 2.5rem 0 0.9rem; color: var(--accent);
+    border-bottom: 1px solid var(--rule); padding-bottom: 0.4rem;
+  }
+  h3 { font-family: var(--serif); font-size: 1.18rem; font-weight: 700; margin: 1.8rem 0 0.6rem; color: var(--accent); }
+  h4 { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin: 1.3rem 0 0.4rem; }
+  p { margin: 0 0 1rem; }
+  ul, ol { margin: 0 0 1rem 1.4rem; }
+  li { margin-bottom: 0.3rem; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  strong { font-weight: 600; }
+  code {
+    font-family: var(--mono); font-size: 0.86em; background: var(--highlight);
+    padding: 0.12em 0.36em; border-radius: 3px;
+  }
+  pre {
+    background: #10233a; color: #dde8f2; padding: 1.1rem 1.3rem; border-radius: 4px;
+    overflow-x: auto; margin: 0 0 1.2rem; font-size: 0.82rem; line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 0 0 1.4rem;
+    font-size: 0.88rem; background: var(--card);
+  }
+  th, td { border: 1px solid var(--rule); padding: 0.5rem 0.7rem; text-align: left; vertical-align: top; }
+  th { background: var(--highlight); font-weight: 600; font-family: var(--sans); }
+  blockquote {
+    border-left: 3px solid var(--accent2); background: var(--highlight);
+    padding: 0.9rem 1.2rem; margin: 0 0 1.2rem; font-style: italic;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .generated-note {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+    border-top: 1px solid var(--rule); margin-top: 3.5rem; padding-top: 1rem;
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 2rem 16px 4rem; }
+    h1 { font-size: 1.7rem; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print { .sidebar { display: none; } .main { margin-left: 0; } }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand">Roadscene Analyser<br>Project Documentation</div>
+  <nav><a href="README.html">Index</a>
+    <span class="nav-section">Why and what</span>
+    <a href="01-project-brief.html">01. Project Brief</a>
+    <a href="02-business-requirements.html">02. Business Requirements</a>
+    <a href="03-product-requirements.html">03. Product Requirements</a>
+    <a href="04-scope-document.html">04. Scope</a>
+    <span class="nav-section">Behaviour</span>
+    <a href="05-functional-specification.html">05. Functional Specification</a>
+    <a href="13-acceptance-criteria.html">13. Acceptance Criteria</a>
+    <span class="nav-section">How</span>
+    <a href="06-technical-specification.html">06. Technical Specification</a>
+    <a href="07-software-architecture.html">07. Software Architecture</a>
+    <a href="08-uiux-requirements.html">08. UI/UX Requirements</a>
+    <a href="09-api-integration-requirements.html">09. API / Integration</a>
+    <a href="10-database-requirements.html">10. Database</a>
+    <a href="11-security-requirements.html">11. Security</a>
+    <a href="12-testing-qa-requirements.html">12. Testing and QA</a>
+    <span class="nav-section">Delivery</span>
+    <a href="14-project-plan.html">14. Project Plan</a>
+    <a href="15-statement-of-work.html">15. Statement of Work</a>
+    <a href="16-change-request-process.html">16. Change Requests</a>
+    <a href="17-deployment-plan.html">17. Deployment Plan</a>
+    <a href="18-handover-requirements.html" class="active">18. Handover</a></nav>
+</aside>
+<main class="main">
+<h1 id="18-handover-requirements">18 — Handover Requirements</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Document</strong></td>
+<td>Handover Requirements</td>
+</tr>
+<tr>
+<td><strong>Project</strong></td>
+<td>Roadscene Analyser <em>(working title)</em></td>
+</tr>
+<tr>
+<td><strong>Version</strong></td>
+<td>0.1 — Draft</td>
+</tr>
+<tr>
+<td><strong>Date</strong></td>
+<td>2026-12-13</td>
+</tr>
+<tr>
+<td><strong>Owner</strong></td>
+<td>Kumbirai Shonhiwa</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Draft for review</td>
+</tr>
+<tr>
+<td><strong>Context file</strong></td>
+<td><a href="../../../.claude/context/09-deployment.md"><code>.claude/context/09-deployment.md</code></a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="changelog">Changelog</h3>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Author</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>2026-12-13</td>
+<td>K. Shonhiwa</td>
+<td>Initial draft</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-purpose">1. Purpose</h2>
+<p>Defines what must be transferred at delivery so the recipient can operate, maintain and extend the system without the original author.</p>
+<h2 id="2-the-test-of-a-successful-handover">2. The test of a successful handover</h2>
+<blockquote>
+<p><strong>A competent engineer who has never seen this project can deploy it, diagnose a failed job, and retrain the model — working from the written material alone.</strong></p>
+</blockquote>
+<p>Every item below exists to serve that test. Anything that only works because the author remembers something is not handed over.</p>
+<h2 id="3-code-and-repository">3. Code and repository</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+<th>Acceptance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>H1</td>
+<td>Full Git repository with history</td>
+<td>Clones and builds</td>
+</tr>
+<tr>
+<td>H2</td>
+<td><code>README.md</code> covering setup, run and test</td>
+<td>Followed successfully by someone new</td>
+</tr>
+<tr>
+<td>H3</td>
+<td><code>CLAUDE.md</code> and <code>.claude/context/</code></td>
+<td>Reflect the system as built</td>
+</tr>
+<tr>
+<td>H4</td>
+<td>Pinned dependency manifests</td>
+<td>Reproducible install</td>
+</tr>
+<tr>
+<td>H5</td>
+<td><code>.env.example</code> with every variable named</td>
+<td>No missing variable discovered at runtime</td>
+</tr>
+<tr>
+<td>H6</td>
+<td>Dockerfiles and Compose manifests</td>
+<td>Stack starts from them</td>
+</tr>
+<tr>
+<td>H7</td>
+<td>Alembic migrations from empty schema to current</td>
+<td>Applies cleanly to a new database</td>
+</tr>
+<tr>
+<td>H8</td>
+<td>Test suite</td>
+<td>Passes on a clean checkout</td>
+</tr>
+</tbody>
+</table>
+<h3 id="31-repository-notes-to-carry-over">3.1 Repository notes to carry over</h3>
+<p>Two outstanding items are recorded in <code>docs/TEARDOWN.html</code> and must be either resolved or explicitly transferred:</p>
+<ul>
+<li><strong>Git history still contains <code>node_modules</code>.</strong> Purging it shrinks the repository but rewrites commits and requires a force push. It remains the owner's decision.</li>
+<li><strong>End-to-end fine-tuning has never been run to completion.</strong> Every published figure comes from a frozen backbone. The recipient must know this.</li>
+</ul>
+<h2 id="4-machine-learning-assets">4. Machine-learning assets</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+<th>Acceptance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>H9</td>
+<td>Production checkpoint with version and SHA-256</td>
+<td>Loads and reproduces its recorded metrics</td>
+</tr>
+<tr>
+<td>H10</td>
+<td>All run artefacts in <code>runs/</code></td>
+<td>Every published figure traceable to one</td>
+</tr>
+<tr>
+<td>H11</td>
+<td>Crop cache build procedure</td>
+<td>Cache rebuildable from raw KITTI</td>
+</tr>
+<tr>
+<td>H12</td>
+<td>Retraining procedure, end to end</td>
+<td>A retrain can be performed from documentation</td>
+</tr>
+<tr>
+<td>H13</td>
+<td>Evaluation procedure and the baseline figures</td>
+<td>Leave-one-video-out reproducible</td>
+</tr>
+<tr>
+<td>H14</td>
+<td>Statement of model limitations</td>
+<td>Transferred and acknowledged</td>
+</tr>
+</tbody>
+</table>
+<h3 id="41-model-limitations-to-transfer-in-writing">4.1 Model limitations to transfer in writing</h3>
+<table>
+<thead>
+<tr>
+<th>Limitation</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Training data</td>
+<td>293 tracklets, nine daylight KITTI road sequences</td>
+</tr>
+<tr>
+<td>Class imbalance</td>
+<td>235 Car, 30 Van, 12 Pedestrian, 9 Cyclist, 7 Truck</td>
+</tr>
+<tr>
+<td>Baseline</td>
+<td>0.922 pooled accuracy, 0.847 ± 0.149 fold-mean macro F1 — <strong>on ground-truth boxes with a frozen backbone</strong></td>
+</tr>
+<tr>
+<td>Fold variance</td>
+<td>0.149 — larger than any architectural difference measured</td>
+</tr>
+<tr>
+<td>Unmeasured</td>
+<td>End-to-end fine-tuning, modality ablation, seed variance</td>
+</tr>
+<tr>
+<td>Dominant error</td>
+<td>Car↔Van, 15 of 23 total errors</td>
+</tr>
+<tr>
+<td>Weakest class</td>
+<td>Cyclist, recall 0.56 on nine examples</td>
+</tr>
+</tbody>
+</table>
+<p>The recipient must understand that <strong>a reported improvement smaller than 0.149 is not an improvement.</strong> This is the single most important thing to transfer about the model.</p>
+<h2 id="5-infrastructure-and-access">5. Infrastructure and access</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+<th>Acceptance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>H15</td>
+<td>Host access credentials</td>
+<td>Recipient can log in</td>
+</tr>
+<tr>
+<td>H16</td>
+<td>Registry credentials</td>
+<td>Can pull and push images</td>
+</tr>
+<tr>
+<td>H17</td>
+<td>Object storage credentials and bucket configuration</td>
+<td>Can read and write</td>
+</tr>
+<tr>
+<td>H18</td>
+<td>Database credentials and connection details</td>
+<td>Can connect</td>
+</tr>
+<tr>
+<td>H19</td>
+<td>Domain and DNS control</td>
+<td>Can change records</td>
+</tr>
+<tr>
+<td>H20</td>
+<td>TLS certificate and renewal procedure</td>
+<td>Renewal demonstrated or automated</td>
+</tr>
+<tr>
+<td>H21</td>
+<td>Any third-party account</td>
+<td>Ownership transferred</td>
+</tr>
+</tbody>
+</table>
+<p>Credentials transfer through a secure channel, never email or chat, and <strong>every secret is rotated at handover</strong>. A credential the departing party still knows is not handed over.</p>
+<h2 id="6-documentation">6. Documentation</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>H22</td>
+<td>This 18-document set, updated to match what was built</td>
+</tr>
+<tr>
+<td>H23</td>
+<td>Operations runbook (§7)</td>
+</tr>
+<tr>
+<td>H24</td>
+<td>Architecture diagram matching the deployed system</td>
+</tr>
+<tr>
+<td>H25</td>
+<td>API documentation — generated OpenAPI schema</td>
+</tr>
+<tr>
+<td>H26</td>
+<td>Database schema documentation</td>
+</tr>
+<tr>
+<td>H27</td>
+<td>Open questions and accepted limitations, consolidated</td>
+</tr>
+<tr>
+<td>H28</td>
+<td>Known defects and backlog</td>
+</tr>
+</tbody>
+</table>
+<p>Documentation describing something other than what was built is worse than none. A final reconciliation pass (Phase 7.4) is a handover deliverable, not an optional tidy-up.</p>
+<h2 id="7-operations-runbook">7. Operations runbook</h2>
+<p>The runbook must answer, each with concrete commands:</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Must cover</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deploying a new version</td>
+<td>Full procedure from <a href="17-deployment-plan.html"><code>17</code></a> §6</td>
+</tr>
+<tr>
+<td>Rolling back</td>
+<td>Procedure from <a href="17-deployment-plan.html"><code>17</code></a> §7</td>
+</tr>
+<tr>
+<td>A job is stuck in <code>processing</code></td>
+<td>Diagnosis and recovery</td>
+</tr>
+<tr>
+<td>A job failed</td>
+<td>Where to look; how to read the error code</td>
+</tr>
+<tr>
+<td>The worker will not start</td>
+<td>GPU visibility, model download, checksum mismatch</td>
+</tr>
+<tr>
+<td>Disk is filling</td>
+<td>Scratch cleanup, retention sweep</td>
+</tr>
+<tr>
+<td>The queue is backed up</td>
+<td>What is normal, when to worry</td>
+</tr>
+<tr>
+<td>Restoring the database</td>
+<td>Full restore procedure, rehearsed</td>
+</tr>
+<tr>
+<td>Deploying a new model</td>
+<td>Upload, checksum, <code>MODEL_VERSION</code>, restart</td>
+</tr>
+<tr>
+<td>A user asks for their data to be deleted</td>
+<td>Procedure and verification</td>
+</tr>
+<tr>
+<td>Rotating a credential</td>
+<td>Per credential type</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-knowledge-transfer-sessions">8. Knowledge transfer sessions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Session</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KT1</td>
+<td>Architecture walkthrough</td>
+<td>Components, data flow, the api/worker boundary</td>
+</tr>
+<tr>
+<td>KT2</td>
+<td>ML pipeline walkthrough</td>
+<td>Detection → tracking → geometry → classification, and why preprocessing parity matters</td>
+</tr>
+<tr>
+<td>KT3</td>
+<td>Deployment exercise</td>
+<td><strong>Recipient deploys while the author watches, not the reverse</strong></td>
+</tr>
+<tr>
+<td>KT4</td>
+<td>Operations exercise</td>
+<td>Recipient diagnoses a deliberately failed job</td>
+</tr>
+<tr>
+<td>KT5</td>
+<td>Retraining walkthrough</td>
+<td>Cache rebuild, retrain, evaluate, publish</td>
+</tr>
+</tbody>
+</table>
+<p>KT3 and KT4 are the ones that matter. A demonstration proves the author can do it; an exercise proves the recipient can.</p>
+<h2 id="9-handover-acceptance-checklist">9. Handover acceptance checklist</h2>
+<ul>
+<li>[ ] Repository transferred; recipient has full access</li>
+<li>[ ] A third party has deployed from documentation alone (AC-9.1)</li>
+<li>[ ] Production checkpoint transferred and verified against its recorded metrics</li>
+<li>[ ] All credentials transferred securely and <strong>rotated</strong></li>
+<li>[ ] Runbook complete and exercised</li>
+<li>[ ] All five knowledge-transfer sessions delivered</li>
+<li>[ ] Documentation reconciled with the built system</li>
+<li>[ ] Model limitations transferred in writing and acknowledged</li>
+<li>[ ] Known defects and backlog handed over</li>
+<li>[ ] Backup restore demonstrated</li>
+<li>[ ] Rollback demonstrated</li>
+<li>[ ] Outstanding items (§3.1) explicitly accepted</li>
+<li>[ ] Support period agreed or confirmed as none (OQ-15-C)</li>
+</ul>
+<h2 id="10-post-handover">10. Post-handover</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Warranty or defect-fix period</td>
+<td><em>TBD — OQ-15-C</em></td>
+</tr>
+<tr>
+<td>Support arrangement</td>
+<td><em>TBD</em></td>
+</tr>
+<tr>
+<td>Author's continuing access</td>
+<td>Revoked at handover unless a support period is agreed</td>
+</tr>
+</tbody>
+</table>
+<h2 id="11-open-questions">11. Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OQ-18-A</td>
+<td>Who is the recipient (OQ-02-A)?</td>
+</tr>
+<tr>
+<td>OQ-18-B</td>
+<td>Is a support or warranty period required?</td>
+</tr>
+<tr>
+<td>OQ-18-C</td>
+<td>Is the <code>node_modules</code> history purge performed before handover?</td>
+</tr>
+<tr>
+<td>OQ-18-D</td>
+<td>Is the end-to-end fine-tune completed before handover, or transferred as an open item?</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><strong>Previous:</strong> <a href="17-deployment-plan.html"><code>17-deployment-plan.md</code></a> · <strong>Index:</strong> <a href="README.html"><code>README.md</code></a></p>
+<p class="generated-note">Generated from 18-handover-requirements.md by docs/project/build_html.py — do not edit this file. Markdown is the source of truth.</p>
+</main>
+</body>
+</html>

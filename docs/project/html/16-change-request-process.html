@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>16 — Change Request Process</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0f; --paper: #f5f3ee; --rule: #c8c2b6;
+    --accent: #1a3a5c; --accent2: #b5391a; --accent3: #2d6a4f;
+    --muted: #6b6560; --highlight: #e8e2d5; --card: #fffefb;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+      --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+      --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+    --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+    --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--sans);
+    font-size: 16px; line-height: 1.75; font-weight: 300;
+  }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 250px; height: 100vh;
+    background: #16293f; color: #dde5ef; padding: 2rem 0;
+    z-index: 100; overflow-y: auto;
+  }
+  .sidebar-brand {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #7fa8cc; padding: 0 1.4rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 1.2rem; line-height: 1.5;
+  }
+  .sidebar nav a {
+    display: block; padding: 0.38rem 1.4rem; color: #c3d2e2;
+    text-decoration: none; font-size: 0.82rem; border-left: 2px solid transparent;
+  }
+  .sidebar nav a:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .sidebar nav a.active {
+    border-left-color: #7fa8cc; background: rgba(127,168,204,0.14);
+    color: #fff; font-weight: 500;
+  }
+  .nav-section {
+    display: block; padding: 1rem 1.4rem 0.35rem; font-family: var(--mono);
+    font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: #6f8aa6;
+  }
+  .main { margin-left: 250px; padding: 3.5rem 4rem 6rem; max-width: 62rem; }
+  .doc-meta {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem;
+  }
+  h1 {
+    font-family: var(--serif); font-size: 2.3rem; font-weight: 900;
+    line-height: 1.15; margin: 0 0 1.5rem; color: var(--ink); letter-spacing: -0.01em;
+  }
+  h2 {
+    font-family: var(--serif); font-size: 1.55rem; font-weight: 700;
+    margin: 2.5rem 0 0.9rem; color: var(--accent);
+    border-bottom: 1px solid var(--rule); padding-bottom: 0.4rem;
+  }
+  h3 { font-family: var(--serif); font-size: 1.18rem; font-weight: 700; margin: 1.8rem 0 0.6rem; color: var(--accent); }
+  h4 { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin: 1.3rem 0 0.4rem; }
+  p { margin: 0 0 1rem; }
+  ul, ol { margin: 0 0 1rem 1.4rem; }
+  li { margin-bottom: 0.3rem; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  strong { font-weight: 600; }
+  code {
+    font-family: var(--mono); font-size: 0.86em; background: var(--highlight);
+    padding: 0.12em 0.36em; border-radius: 3px;
+  }
+  pre {
+    background: #10233a; color: #dde8f2; padding: 1.1rem 1.3rem; border-radius: 4px;
+    overflow-x: auto; margin: 0 0 1.2rem; font-size: 0.82rem; line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 0 0 1.4rem;
+    font-size: 0.88rem; background: var(--card);
+  }
+  th, td { border: 1px solid var(--rule); padding: 0.5rem 0.7rem; text-align: left; vertical-align: top; }
+  th { background: var(--highlight); font-weight: 600; font-family: var(--sans); }
+  blockquote {
+    border-left: 3px solid var(--accent2); background: var(--highlight);
+    padding: 0.9rem 1.2rem; margin: 0 0 1.2rem; font-style: italic;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .generated-note {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+    border-top: 1px solid var(--rule); margin-top: 3.5rem; padding-top: 1rem;
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 2rem 16px 4rem; }
+    h1 { font-size: 1.7rem; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print { .sidebar { display: none; } .main { margin-left: 0; } }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand">Roadscene Analyser<br>Project Documentation</div>
+  <nav><a href="README.html">Index</a>
+    <span class="nav-section">Why and what</span>
+    <a href="01-project-brief.html">01. Project Brief</a>
+    <a href="02-business-requirements.html">02. Business Requirements</a>
+    <a href="03-product-requirements.html">03. Product Requirements</a>
+    <a href="04-scope-document.html">04. Scope</a>
+    <span class="nav-section">Behaviour</span>
+    <a href="05-functional-specification.html">05. Functional Specification</a>
+    <a href="13-acceptance-criteria.html">13. Acceptance Criteria</a>
+    <span class="nav-section">How</span>
+    <a href="06-technical-specification.html">06. Technical Specification</a>
+    <a href="07-software-architecture.html">07. Software Architecture</a>
+    <a href="08-uiux-requirements.html">08. UI/UX Requirements</a>
+    <a href="09-api-integration-requirements.html">09. API / Integration</a>
+    <a href="10-database-requirements.html">10. Database</a>
+    <a href="11-security-requirements.html">11. Security</a>
+    <a href="12-testing-qa-requirements.html">12. Testing and QA</a>
+    <span class="nav-section">Delivery</span>
+    <a href="14-project-plan.html">14. Project Plan</a>
+    <a href="15-statement-of-work.html">15. Statement of Work</a>
+    <a href="16-change-request-process.html" class="active">16. Change Requests</a>
+    <a href="17-deployment-plan.html">17. Deployment Plan</a>
+    <a href="18-handover-requirements.html">18. Handover</a></nav>
+</aside>
+<main class="main">
+<h1 id="16-change-request-process">16 — Change Request Process</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Document</strong></td>
+<td>Change Request Process</td>
+</tr>
+<tr>
+<td><strong>Project</strong></td>
+<td>Roadscene Analyser <em>(working title)</em></td>
+</tr>
+<tr>
+<td><strong>Version</strong></td>
+<td>0.1 — Draft</td>
+</tr>
+<tr>
+<td><strong>Date</strong></td>
+<td>2026-12-13</td>
+</tr>
+<tr>
+<td><strong>Owner</strong></td>
+<td>Kumbirai Shonhiwa</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Draft for review</td>
+</tr>
+</tbody>
+</table>
+<h3 id="changelog">Changelog</h3>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Author</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>2026-12-13</td>
+<td>K. Shonhiwa</td>
+<td>Initial draft</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-purpose">1. Purpose</h2>
+<p>Defines how changes to scope are proposed, assessed, decided and recorded — so that scope moves deliberately rather than by accumulation.</p>
+<h2 id="2-what-counts-as-a-change">2. What counts as a change</h2>
+<p>A change request is required for anything that:</p>
+<ul>
+<li>Adds an item to <a href="04-scope-document.html"><code>04-scope-document.md</code></a> §2, or removes one from §3</li>
+<li>Alters a <strong>Must</strong> requirement in <a href="02-business-requirements.html"><code>02</code></a> or <a href="03-product-requirements.html"><code>03</code></a></li>
+<li>Alters an acceptance criterion in <a href="13-acceptance-criteria.html"><code>13</code></a></li>
+<li>Changes the stack, architecture or a key technology decision</li>
+<li>Changes a deliverable, milestone or price in <a href="15-statement-of-work.html"><code>15</code></a></li>
+<li>Introduces a dependency with a restrictive licence</li>
+</ul>
+<h3 id="not-a-change-request">Not a change request</h3>
+<ul>
+<li>Implementation detail within an agreed requirement</li>
+<li>Bug fixes</li>
+<li>Answering a recorded open question <strong>in a way consistent with the documents</strong> — these are logged in the relevant document's changelog, not raised as changes</li>
+<li>Clarifying wording that does not alter meaning</li>
+</ul>
+<h3 id="the-judgement-call">The judgement call</h3>
+<p>If answering an open question changes what gets built or how long it takes, it is a change request regardless of its label. The test is effect, not form.</p>
+<h2 id="3-roles">3. Roles</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Requester</td>
+<td>Anyone — raises the request</td>
+</tr>
+<tr>
+<td>Assessor</td>
+<td>Supplier — assesses impact on scope, effort, risk and other documents</td>
+</tr>
+<tr>
+<td>Approver</td>
+<td>Client decision-maker <em>(TBD — OQ-02-A)</em>; the project owner where not a commercial engagement</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-process">4. Process</h2>
+<pre><code>raise ──▶ log ──▶ assess ──▶ decide ──┬─▶ approved ──▶ implement ──▶ close
+                                      ├─▶ rejected ──▶ close
+                                      └─▶ deferred ──▶ backlog
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Raise</td>
+<td>Complete the form in §6</td>
+<td>Requester</td>
+</tr>
+<tr>
+<td>2. Log</td>
+<td>Record in the register (§7) with a <code>CR-nnn</code> number and status <code>Raised</code></td>
+<td>Supplier</td>
+</tr>
+<tr>
+<td>3. Assess</td>
+<td>Impact on scope, effort, cost, risk, timeline and affected documents; recommend</td>
+<td>Supplier</td>
+</tr>
+<tr>
+<td>4. Decide</td>
+<td>Approve, reject or defer, with a reason</td>
+<td>Approver</td>
+</tr>
+<tr>
+<td>5. Implement</td>
+<td>Update affected documents <strong>and</strong> their <code>.claude/context/</code> files, then build</td>
+<td>Supplier</td>
+</tr>
+<tr>
+<td>6. Close</td>
+<td>Mark closed; record the version in which it landed</td>
+<td>Supplier</td>
+</tr>
+</tbody>
+</table>
+<p>Work on an approved change does not begin until step 5's document updates are made. The documents are the specification; building first and documenting later is how the two diverge.</p>
+<h2 id="5-assessment-criteria">5. Assessment criteria</h2>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scope</td>
+<td>What is added or removed?</td>
+</tr>
+<tr>
+<td>Effort</td>
+<td>Which phase absorbs it, and how much?</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>Does it change price or running cost?</td>
+</tr>
+<tr>
+<td>Timeline</td>
+<td>Does it move a milestone? Is it on the critical path?</td>
+</tr>
+<tr>
+<td>Risk</td>
+<td>What new risk does it introduce or remove?</td>
+</tr>
+<tr>
+<td>Technical</td>
+<td>Does it conflict with an architectural decision?</td>
+</tr>
+<tr>
+<td>Model</td>
+<td>Does it require a retrain, new data, or a new class?</td>
+</tr>
+<tr>
+<td>Licensing</td>
+<td>Does it introduce a restrictive dependency?</td>
+</tr>
+<tr>
+<td>Documents</td>
+<td>Which documents and context files must change?</td>
+</tr>
+</tbody>
+</table>
+<h3 id="51-changes-with-outsized-cost">5.1 Changes with outsized cost</h3>
+<p>Three categories are routinely underestimated. Assessment must treat them as major until proven otherwise:</p>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Why it is expensive</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Adding a class</strong></td>
+<td>Requires labelled tracklets, a retrain, re-evaluation and new UI copy. The current training set has 7 Trucks and 9 Cyclists — a sixth class would start from a worse position than either</td>
+</tr>
+<tr>
+<td><strong>Real-time or streaming</strong></td>
+<td>Structurally incompatible with a bidirectional model classifying a completed window. It is a different architecture, not a setting</td>
+</tr>
+<tr>
+<td><strong>Swapping the detector to YOLO</strong></td>
+<td>AGPL-3.0 network copyleft would oblige source disclosure for a hosted service. A licensing decision, not a technical one</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-change-request-form">6. Change request form</h2>
+<pre><code>CR Number:        CR-nnn
+Date raised:
+Raised by:
+Title:
+
+Description
+  What change is requested?
+
+Justification
+  Why is it needed? What happens if it is not made?
+
+--- Assessment (Supplier) ---
+Scope impact:
+Effort estimate:
+Cost impact:
+Timeline impact:
+Risk impact:
+Model impact:        retrain required? new data? new class?
+Licensing impact:
+Documents affected:
+Context files affected:
+Alternatives considered:
+Recommendation:      approve / reject / defer, with reason
+
+--- Decision (Approver) ---
+Decision:
+Date:
+Decided by:
+Conditions:
+</code></pre>
+<h2 id="7-change-register">7. Change register</h2>
+<table>
+<thead>
+<tr>
+<th>CR</th>
+<th>Date</th>
+<th>Title</th>
+<th>Status</th>
+<th>Impact</th>
+<th>Decided</th>
+<th>Landed in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>—</td>
+<td>—</td>
+<td><em>No change requests raised</em></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>Status values: <code>Raised</code> · <code>Under assessment</code> · <code>Approved</code> · <code>Rejected</code> · <code>Deferred</code> · <code>Implemented</code> · <code>Closed</code>.</p>
+<h2 id="8-emergency-changes">8. Emergency changes</h2>
+<p>A change needed to address a security vulnerability or a data-loss risk may be implemented immediately and documented retrospectively <strong>within one working day</strong>. This applies only to security and data integrity. It is not a route around the process for a change someone is in a hurry about.</p>
+<h2 id="9-document-versioning">9. Document versioning</h2>
+<p>Every approved change increments the version of each affected document and adds a changelog row naming the CR number. Context files are updated in the same commit, so the operating instructions never describe a product that was changed out from under them.</p>
+<h2 id="10-relationship-to-open-questions">10. Relationship to open questions</h2>
+<p>Each document carries an open-questions table. Answering one is <strong>not</strong> a change request if the answer is consistent with what is already written. It becomes one if the answer alters scope, effort or an acceptance criterion.</p>
+<p>Open questions are tracked in their own documents; the blocking ones are consolidated in <a href="14-project-plan.html"><code>14-project-plan.md</code></a> §6.</p>
+<hr />
+<p><strong>Previous:</strong> <a href="15-statement-of-work.html"><code>15-statement-of-work.md</code></a> · <strong>Next:</strong> <a href="17-deployment-plan.html"><code>17-deployment-plan.md</code></a></p>
+<p class="generated-note">Generated from 16-change-request-process.md by docs/project/build_html.py — do not edit this file. Markdown is the source of truth.</p>
+</main>
+</body>
+</html>

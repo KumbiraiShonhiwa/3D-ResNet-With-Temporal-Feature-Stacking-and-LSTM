@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>04 — Scope Document</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0f; --paper: #f5f3ee; --rule: #c8c2b6;
+    --accent: #1a3a5c; --accent2: #b5391a; --accent3: #2d6a4f;
+    --muted: #6b6560; --highlight: #e8e2d5; --card: #fffefb;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+      --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+      --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+    --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+    --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--sans);
+    font-size: 16px; line-height: 1.75; font-weight: 300;
+  }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 250px; height: 100vh;
+    background: #16293f; color: #dde5ef; padding: 2rem 0;
+    z-index: 100; overflow-y: auto;
+  }
+  .sidebar-brand {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #7fa8cc; padding: 0 1.4rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 1.2rem; line-height: 1.5;
+  }
+  .sidebar nav a {
+    display: block; padding: 0.38rem 1.4rem; color: #c3d2e2;
+    text-decoration: none; font-size: 0.82rem; border-left: 2px solid transparent;
+  }
+  .sidebar nav a:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .sidebar nav a.active {
+    border-left-color: #7fa8cc; background: rgba(127,168,204,0.14);
+    color: #fff; font-weight: 500;
+  }
+  .nav-section {
+    display: block; padding: 1rem 1.4rem 0.35rem; font-family: var(--mono);
+    font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: #6f8aa6;
+  }
+  .main { margin-left: 250px; padding: 3.5rem 4rem 6rem; max-width: 62rem; }
+  .doc-meta {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem;
+  }
+  h1 {
+    font-family: var(--serif); font-size: 2.3rem; font-weight: 900;
+    line-height: 1.15; margin: 0 0 1.5rem; color: var(--ink); letter-spacing: -0.01em;
+  }
+  h2 {
+    font-family: var(--serif); font-size: 1.55rem; font-weight: 700;
+    margin: 2.5rem 0 0.9rem; color: var(--accent);
+    border-bottom: 1px solid var(--rule); padding-bottom: 0.4rem;
+  }
+  h3 { font-family: var(--serif); font-size: 1.18rem; font-weight: 700; margin: 1.8rem 0 0.6rem; color: var(--accent); }
+  h4 { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin: 1.3rem 0 0.4rem; }
+  p { margin: 0 0 1rem; }
+  ul, ol { margin: 0 0 1rem 1.4rem; }
+  li { margin-bottom: 0.3rem; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  strong { font-weight: 600; }
+  code {
+    font-family: var(--mono); font-size: 0.86em; background: var(--highlight);
+    padding: 0.12em 0.36em; border-radius: 3px;
+  }
+  pre {
+    background: #10233a; color: #dde8f2; padding: 1.1rem 1.3rem; border-radius: 4px;
+    overflow-x: auto; margin: 0 0 1.2rem; font-size: 0.82rem; line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 0 0 1.4rem;
+    font-size: 0.88rem; background: var(--card);
+  }
+  th, td { border: 1px solid var(--rule); padding: 0.5rem 0.7rem; text-align: left; vertical-align: top; }
+  th { background: var(--highlight); font-weight: 600; font-family: var(--sans); }
+  blockquote {
+    border-left: 3px solid var(--accent2); background: var(--highlight);
+    padding: 0.9rem 1.2rem; margin: 0 0 1.2rem; font-style: italic;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .generated-note {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+    border-top: 1px solid var(--rule); margin-top: 3.5rem; padding-top: 1rem;
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 2rem 16px 4rem; }
+    h1 { font-size: 1.7rem; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print { .sidebar { display: none; } .main { margin-left: 0; } }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand">Roadscene Analyser<br>Project Documentation</div>
+  <nav><a href="README.html">Index</a>
+    <span class="nav-section">Why and what</span>
+    <a href="01-project-brief.html">01. Project Brief</a>
+    <a href="02-business-requirements.html">02. Business Requirements</a>
+    <a href="03-product-requirements.html">03. Product Requirements</a>
+    <a href="04-scope-document.html" class="active">04. Scope</a>
+    <span class="nav-section">Behaviour</span>
+    <a href="05-functional-specification.html">05. Functional Specification</a>
+    <a href="13-acceptance-criteria.html">13. Acceptance Criteria</a>
+    <span class="nav-section">How</span>
+    <a href="06-technical-specification.html">06. Technical Specification</a>
+    <a href="07-software-architecture.html">07. Software Architecture</a>
+    <a href="08-uiux-requirements.html">08. UI/UX Requirements</a>
+    <a href="09-api-integration-requirements.html">09. API / Integration</a>
+    <a href="10-database-requirements.html">10. Database</a>
+    <a href="11-security-requirements.html">11. Security</a>
+    <a href="12-testing-qa-requirements.html">12. Testing and QA</a>
+    <span class="nav-section">Delivery</span>
+    <a href="14-project-plan.html">14. Project Plan</a>
+    <a href="15-statement-of-work.html">15. Statement of Work</a>
+    <a href="16-change-request-process.html">16. Change Requests</a>
+    <a href="17-deployment-plan.html">17. Deployment Plan</a>
+    <a href="18-handover-requirements.html">18. Handover</a></nav>
+</aside>
+<main class="main">
+<h1 id="04-scope-document">04 — Scope Document</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Document</strong></td>
+<td>Scope Document</td>
+</tr>
+<tr>
+<td><strong>Project</strong></td>
+<td>Roadscene Analyser <em>(working title)</em></td>
+</tr>
+<tr>
+<td><strong>Version</strong></td>
+<td>0.1 — Draft</td>
+</tr>
+<tr>
+<td><strong>Date</strong></td>
+<td>2026-12-13</td>
+</tr>
+<tr>
+<td><strong>Owner</strong></td>
+<td>Kumbirai Shonhiwa</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Draft for review</td>
+</tr>
+<tr>
+<td><strong>Context file</strong></td>
+<td><a href="../../../.claude/context/00-product-decisions.md"><code>.claude/context/00-product-decisions.md</code></a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="changelog">Changelog</h3>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Author</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>2026-12-13</td>
+<td>K. Shonhiwa</td>
+<td>Initial draft</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-purpose">1. Purpose</h2>
+<p>Defines what this project includes and excludes. Anything not listed as in scope is out of scope, and changes to this document follow <a href="16-change-request-process.html"><code>16-change-request-process.md</code></a>.</p>
+<h2 id="2-in-scope">2. In scope</h2>
+<h3 id="21-machine-learning">2.1 Machine learning</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IS1</td>
+<td>Detection stage using torchvision Faster R-CNN (COCO, frozen)</td>
+<td>New</td>
+</tr>
+<tr>
+<td>IS2</td>
+<td>Mapping of relevant COCO classes to the project's five, including person/bicycle deduplication</td>
+<td>New</td>
+</tr>
+<tr>
+<td>IS3</td>
+<td>Multi-object tracker producing stable track identifiers</td>
+<td>New</td>
+</tr>
+<tr>
+<td>IS4</td>
+<td>2D pseudo-geometry feature derivation, 17 channels</td>
+<td>New</td>
+</tr>
+<tr>
+<td>IS5</td>
+<td>Persisting the projected 2D box in the crop cache</td>
+<td>Change to <code>src/dataset.py</code></td>
+</tr>
+<tr>
+<td>IS6</td>
+<td>Retrain of the model on 2D pseudo-geometry</td>
+<td>Uses existing nine sequences</td>
+</tr>
+<tr>
+<td>IS7</td>
+<td>Box-jitter augmentation to narrow the train/inference domain gap</td>
+<td>New</td>
+</tr>
+<tr>
+<td>IS8</td>
+<td>A training mode producing a versioned, deployable checkpoint</td>
+<td>New — none exists today</td>
+</tr>
+<tr>
+<td>IS9</td>
+<td>Leave-one-video-out re-evaluation and publication of the result</td>
+<td>Against the 0.847 ± 0.149 baseline</td>
+</tr>
+</tbody>
+</table>
+<h3 id="22-application">2.2 Application</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IS10</td>
+<td>User registration, sign-in, sign-out, account deletion</td>
+</tr>
+<tr>
+<td>IS11</td>
+<td>Video upload via presigned URL with client and server validation</td>
+</tr>
+<tr>
+<td>IS12</td>
+<td>Asynchronous job processing with a queue and a GPU worker</td>
+</tr>
+<tr>
+<td>IS13</td>
+<td>Stage-level progress reporting</td>
+</tr>
+<tr>
+<td>IS14</td>
+<td>Results: per-track class, confidence, probability distribution, frame range</td>
+</tr>
+<tr>
+<td>IS15</td>
+<td>Annotated video output</td>
+</tr>
+<tr>
+<td>IS16</td>
+<td>JSON export</td>
+</tr>
+<tr>
+<td>IS17</td>
+<td>Job history per user</td>
+</tr>
+<tr>
+<td>IS18</td>
+<td>Deletion of a job and its artefacts</td>
+</tr>
+<tr>
+<td>IS19</td>
+<td>REST API with generated OpenAPI schema</td>
+</tr>
+<tr>
+<td>IS20</td>
+<td>React web interface covering every flow above</td>
+</tr>
+</tbody>
+</table>
+<h3 id="23-infrastructure-and-delivery">2.3 Infrastructure and delivery</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IS21</td>
+<td>Docker Compose stack: web, api, worker, redis, postgres, object store</td>
+</tr>
+<tr>
+<td>IS22</td>
+<td>PostgreSQL schema with Alembic migrations</td>
+</tr>
+<tr>
+<td>IS23</td>
+<td>S3-compatible object storage, private, presigned access only</td>
+</tr>
+<tr>
+<td>IS24</td>
+<td>Deployment to a single GPU host</td>
+</tr>
+<tr>
+<td>IS25</td>
+<td>Structured logging and health endpoints</td>
+</tr>
+<tr>
+<td>IS26</td>
+<td>Automated tests: unit, integration, pipeline, model regression</td>
+</tr>
+<tr>
+<td>IS27</td>
+<td>This documentation set and the <code>.claude/context/</code> operating files</td>
+</tr>
+<tr>
+<td>IS28</td>
+<td>Handover materials</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-out-of-scope">3. Out of scope</h2>
+<h3 id="31-explicitly-excluded-with-reasons">3.1 Explicitly excluded, with reasons</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Excluded</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OS1</td>
+<td>Real-time or streaming inference</td>
+<td>The model is bidirectional and classifies a completed window; it is structurally offline</td>
+</tr>
+<tr>
+<td>OS2</td>
+<td>Distance, speed or 3D position estimation</td>
+<td>No LiDAR and no calibration at inference</td>
+</tr>
+<tr>
+<td>OS3</td>
+<td>Classes beyond the five</td>
+<td>Requires labelled data and a retrain</td>
+</tr>
+<tr>
+<td>OS4</td>
+<td>User-defined or custom classes</td>
+<td>As OS3</td>
+</tr>
+<tr>
+<td>OS5</td>
+<td>Re-identifying an object across separate videos</td>
+<td>No appearance-embedding model; not required by any user story</td>
+</tr>
+<tr>
+<td>OS6</td>
+<td>Native mobile applications</td>
+<td>Responsive web covers the need</td>
+</tr>
+<tr>
+<td>OS7</td>
+<td>Team, organisation or shared-workspace accounts</td>
+<td>Single-user ownership only at v1</td>
+</tr>
+<tr>
+<td>OS8</td>
+<td>Public developer API with keys and quotas</td>
+<td>Schema reserved; not built</td>
+</tr>
+<tr>
+<td>OS9</td>
+<td>Video editing, trimming or format conversion as a user feature</td>
+<td>Not an analysis function</td>
+</tr>
+<tr>
+<td>OS10</td>
+<td>Horizontal autoscaling or Kubernetes</td>
+<td>Single GPU host; scale-out documented, not built</td>
+</tr>
+<tr>
+<td>OS11</td>
+<td>High-availability guarantees</td>
+<td>No redundancy at v1</td>
+</tr>
+<tr>
+<td>OS12</td>
+<td>Annotating objects the detector finds but our five classes do not cover</td>
+<td>Out of vocabulary</td>
+</tr>
+<tr>
+<td>OS13</td>
+<td>Training or fine-tuning initiated by users</td>
+<td>Operational and cost risk</td>
+</tr>
+<tr>
+<td>OS14</td>
+<td>Localisation beyond English</td>
+<td></td>
+</tr>
+<tr>
+<td>OS15</td>
+<td>Payment, billing or subscription</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="32-deferred-candidate-for-a-later-phase">3.2 Deferred — candidate for a later phase</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Deferred</th>
+<th>Trigger for reconsideration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>Completing the end-to-end staged fine-tuning run</td>
+<td>May be pulled into scope before the production fit; see OQ-04-B</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>Out-of-domain input detection</td>
+<td>If testing shows users frequently submit unsuitable footage</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>OAuth sign-in</td>
+<td>If registration friction proves to be a barrier</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>Public API with keys</td>
+<td>If programmatic demand appears</td>
+</tr>
+<tr>
+<td>D5</td>
+<td>Thumbnail generation per track</td>
+<td>If the results table needs it for usability</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-scope-boundaries-worth-stating-plainly">4. Scope boundaries worth stating plainly</h2>
+<p><strong>The detector is a means, not a feature.</strong> Its COCO labels never reach the user. It exists to supply boxes to our classifier. We do not commit to detection accuracy as a product metric.</p>
+<p><strong>The retrain is in scope; new data collection is not.</strong> The same 293 tracklets are used. If the retrained model is materially worse, that is a published finding, not a trigger for a labelling project.</p>
+<p><strong>Honest reporting is in scope and non-negotiable.</strong> Surfacing confidence, stating the five-class vocabulary and reporting failure rather than returning an empty success are requirements (BR8, BR13), not polish.</p>
+<h2 id="5-scope-dependencies">5. Scope dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Dependency</th>
+<th>Impact if unmet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DEP1</td>
+<td>KITTI crop cache rebuildable with 2D boxes persisted</td>
+<td>Blocks IS4–IS9</td>
+</tr>
+<tr>
+<td>DEP2</td>
+<td>GPU host available for deployment</td>
+<td>Blocks IS24</td>
+</tr>
+<tr>
+<td>DEP3</td>
+<td>Answers to OQ-03-A (duration, size, resolution caps)</td>
+<td>Blocks IS11, IS12 sizing</td>
+</tr>
+<tr>
+<td>DEP4</td>
+<td>A permissively licensed tracker selected</td>
+<td>Blocks IS3</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-change-control">6. Change control</h2>
+<p>Any addition to section 2 or removal from section 3 is a scope change, raised and approved through <a href="16-change-request-process.html"><code>16-change-request-process.md</code></a>. Scope changes are recorded in this document's changelog with the change request number.</p>
+<h2 id="7-open-questions">7. Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Blocks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OQ-04-A</td>
+<td>Is annotated video (IS15) in v1 or deferred?</td>
+<td>Project Plan effort</td>
+</tr>
+<tr>
+<td>OQ-04-B</td>
+<td>Is the end-to-end fine-tune (D1) pulled into scope?</td>
+<td>Model quality, timeline</td>
+</tr>
+<tr>
+<td>OQ-04-C</td>
+<td>Is a staging environment in scope?</td>
+<td>Deployment Plan</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><strong>Previous:</strong> <a href="03-product-requirements.html"><code>03-product-requirements.md</code></a> · <strong>Next:</strong> <a href="05-functional-specification.html"><code>05-functional-specification.md</code></a></p>
+<p class="generated-note">Generated from 04-scope-document.md by docs/project/build_html.py — do not edit this file. Markdown is the source of truth.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>11 — Security Requirements</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0f; --paper: #f5f3ee; --rule: #c8c2b6;
+    --accent: #1a3a5c; --accent2: #b5391a; --accent3: #2d6a4f;
+    --muted: #6b6560; --highlight: #e8e2d5; --card: #fffefb;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+      --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+      --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+    --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+    --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--sans);
+    font-size: 16px; line-height: 1.75; font-weight: 300;
+  }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 250px; height: 100vh;
+    background: #16293f; color: #dde5ef; padding: 2rem 0;
+    z-index: 100; overflow-y: auto;
+  }
+  .sidebar-brand {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #7fa8cc; padding: 0 1.4rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 1.2rem; line-height: 1.5;
+  }
+  .sidebar nav a {
+    display: block; padding: 0.38rem 1.4rem; color: #c3d2e2;
+    text-decoration: none; font-size: 0.82rem; border-left: 2px solid transparent;
+  }
+  .sidebar nav a:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .sidebar nav a.active {
+    border-left-color: #7fa8cc; background: rgba(127,168,204,0.14);
+    color: #fff; font-weight: 500;
+  }
+  .nav-section {
+    display: block; padding: 1rem 1.4rem 0.35rem; font-family: var(--mono);
+    font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: #6f8aa6;
+  }
+  .main { margin-left: 250px; padding: 3.5rem 4rem 6rem; max-width: 62rem; }
+  .doc-meta {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem;
+  }
+  h1 {
+    font-family: var(--serif); font-size: 2.3rem; font-weight: 900;
+    line-height: 1.15; margin: 0 0 1.5rem; color: var(--ink); letter-spacing: -0.01em;
+  }
+  h2 {
+    font-family: var(--serif); font-size: 1.55rem; font-weight: 700;
+    margin: 2.5rem 0 0.9rem; color: var(--accent);
+    border-bottom: 1px solid var(--rule); padding-bottom: 0.4rem;
+  }
+  h3 { font-family: var(--serif); font-size: 1.18rem; font-weight: 700; margin: 1.8rem 0 0.6rem; color: var(--accent); }
+  h4 { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin: 1.3rem 0 0.4rem; }
+  p { margin: 0 0 1rem; }
+  ul, ol { margin: 0 0 1rem 1.4rem; }
+  li { margin-bottom: 0.3rem; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  strong { font-weight: 600; }
+  code {
+    font-family: var(--mono); font-size: 0.86em; background: var(--highlight);
+    padding: 0.12em 0.36em; border-radius: 3px;
+  }
+  pre {
+    background: #10233a; color: #dde8f2; padding: 1.1rem 1.3rem; border-radius: 4px;
+    overflow-x: auto; margin: 0 0 1.2rem; font-size: 0.82rem; line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 0 0 1.4rem;
+    font-size: 0.88rem; background: var(--card);
+  }
+  th, td { border: 1px solid var(--rule); padding: 0.5rem 0.7rem; text-align: left; vertical-align: top; }
+  th { background: var(--highlight); font-weight: 600; font-family: var(--sans); }
+  blockquote {
+    border-left: 3px solid var(--accent2); background: var(--highlight);
+    padding: 0.9rem 1.2rem; margin: 0 0 1.2rem; font-style: italic;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .generated-note {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+    border-top: 1px solid var(--rule); margin-top: 3.5rem; padding-top: 1rem;
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 2rem 16px 4rem; }
+    h1 { font-size: 1.7rem; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print { .sidebar { display: none; } .main { margin-left: 0; } }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand">Roadscene Analyser<br>Project Documentation</div>
+  <nav><a href="README.html">Index</a>
+    <span class="nav-section">Why and what</span>
+    <a href="01-project-brief.html">01. Project Brief</a>
+    <a href="02-business-requirements.html">02. Business Requirements</a>
+    <a href="03-product-requirements.html">03. Product Requirements</a>
+    <a href="04-scope-document.html">04. Scope</a>
+    <span class="nav-section">Behaviour</span>
+    <a href="05-functional-specification.html">05. Functional Specification</a>
+    <a href="13-acceptance-criteria.html">13. Acceptance Criteria</a>
+    <span class="nav-section">How</span>
+    <a href="06-technical-specification.html">06. Technical Specification</a>
+    <a href="07-software-architecture.html">07. Software Architecture</a>
+    <a href="08-uiux-requirements.html">08. UI/UX Requirements</a>
+    <a href="09-api-integration-requirements.html">09. API / Integration</a>
+    <a href="10-database-requirements.html">10. Database</a>
+    <a href="11-security-requirements.html" class="active">11. Security</a>
+    <a href="12-testing-qa-requirements.html">12. Testing and QA</a>
+    <span class="nav-section">Delivery</span>
+    <a href="14-project-plan.html">14. Project Plan</a>
+    <a href="15-statement-of-work.html">15. Statement of Work</a>
+    <a href="16-change-request-process.html">16. Change Requests</a>
+    <a href="17-deployment-plan.html">17. Deployment Plan</a>
+    <a href="18-handover-requirements.html">18. Handover</a></nav>
+</aside>
+<main class="main">
+<h1 id="11-security-requirements">11 — Security Requirements</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Document</strong></td>
+<td>Security Requirements</td>
+</tr>
+<tr>
+<td><strong>Project</strong></td>
+<td>Roadscene Analyser <em>(working title)</em></td>
+</tr>
+<tr>
+<td><strong>Version</strong></td>
+<td>0.1 — Draft</td>
+</tr>
+<tr>
+<td><strong>Date</strong></td>
+<td>2026-12-13</td>
+</tr>
+<tr>
+<td><strong>Owner</strong></td>
+<td>Kumbirai Shonhiwa</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Draft for review</td>
+</tr>
+<tr>
+<td><strong>Context file</strong></td>
+<td><a href="../../../.claude/context/07-security.md"><code>.claude/context/07-security.md</code></a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="changelog">Changelog</h3>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Author</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>2026-12-13</td>
+<td>K. Shonhiwa</td>
+<td>Initial draft</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-purpose">1. Purpose</h2>
+<p>Defines security and access expectations. The system accepts untrusted binary uploads from authenticated users and stores content that may identify real people and places — those two facts drive everything here.</p>
+<h2 id="2-assets-and-threats">2. Assets and threats</h2>
+<table>
+<thead>
+<tr>
+<th>Asset</th>
+<th>Threat</th>
+<th>Severity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Uploaded video</td>
+<td>Disclosure to another user</td>
+<td><strong>Critical</strong></td>
+</tr>
+<tr>
+<td>Uploaded video</td>
+<td>Malicious file exploiting the decoder</td>
+<td>High</td>
+</tr>
+<tr>
+<td>Results and job history</td>
+<td>Disclosure to another user</td>
+<td>High</td>
+</tr>
+<tr>
+<td>User credentials</td>
+<td>Theft, brute force, reuse</td>
+<td>High</td>
+</tr>
+<tr>
+<td>GPU capacity</td>
+<td>Resource exhaustion by a single user</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>Model checkpoint</td>
+<td>Tampering or substitution</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>Infrastructure credentials</td>
+<td>Leakage through logs, images or the repository</td>
+<td><strong>Critical</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The headline threat is mundane and the one most worth engineering against: <strong>one user reading another user's footage</strong>.</p>
+<h2 id="3-authentication">3. Authentication</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SR-A1</td>
+<td>Passwords hashed with Argon2id, per-password salt, parameters documented</td>
+</tr>
+<tr>
+<td>SR-A2</td>
+<td>Minimum 12 characters, checked against a common-password list</td>
+</tr>
+<tr>
+<td>SR-A3</td>
+<td>Access token lifetime 15 minutes</td>
+</tr>
+<tr>
+<td>SR-A4</td>
+<td>Refresh token in an <code>HttpOnly; Secure; SameSite=Lax</code> cookie, stored hashed, rotated on use</td>
+</tr>
+<tr>
+<td>SR-A5</td>
+<td>Refresh tokens revoked on logout, password change and reuse detection</td>
+</tr>
+<tr>
+<td>SR-A6</td>
+<td>Authentication responses never distinguish unknown account from wrong password</td>
+</tr>
+<tr>
+<td>SR-A7</td>
+<td>Registration never confirms whether an email is already registered</td>
+</tr>
+<tr>
+<td>SR-A8</td>
+<td>Auth endpoints rate-limited per IP and per account</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-authorisation">4. Authorisation</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SR-Z1</td>
+<td>Every job-scoped request resolves the job <strong>by id and owner in one query</strong> — not fetch-then-check</td>
+</tr>
+<tr>
+<td>SR-Z2</td>
+<td>A job owned by another user returns <strong>404</strong>, never 403 — existence is itself information</td>
+</tr>
+<tr>
+<td>SR-Z3</td>
+<td>Ownership is enforced by a single shared dependency; no endpoint reimplements it</td>
+</tr>
+<tr>
+<td>SR-Z4</td>
+<td>Ownership is also expressed in the schema by foreign key, so a missing application check is not a total failure</td>
+</tr>
+<tr>
+<td>SR-Z5</td>
+<td>The <code>admin</code> role is defined but grants no additional access at v1</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-upload-security">5. Upload security</h2>
+<p>The upload path hands an arbitrary binary from an untrusted source to <code>ffmpeg</code> — a large C codebase with a long CVE history. It is treated as hostile input.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SR-U1</td>
+<td>Format determined by <strong>probing the file</strong>, never from the client-declared content type</td>
+</tr>
+<tr>
+<td>SR-U2</td>
+<td>Size enforced in the presigned policy, so the store rejects oversize uploads without the API seeing them</td>
+</tr>
+<tr>
+<td>SR-U3</td>
+<td>Duration, resolution and total decoded frames capped, enforced <strong>before</strong> decoding begins</td>
+</tr>
+<tr>
+<td>SR-U4</td>
+<td><code>ffmpeg</code>/<code>ffprobe</code> run with a wall-clock timeout and a memory limit</td>
+</tr>
+<tr>
+<td>SR-U5</td>
+<td>Decoding happens in the worker container, which holds no credentials beyond its own scoped store access</td>
+</tr>
+<tr>
+<td>SR-U6</td>
+<td>Storage keys derive from the job UUID. The uploaded filename is metadata only and never reaches a path, a shell or a command</td>
+</tr>
+<tr>
+<td>SR-U7</td>
+<td>Scratch directories are job-scoped and removed at every terminal state</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-storage-security">6. Storage security</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SR-S1</td>
+<td>Buckets private; no public-read ACL under any circumstance</td>
+</tr>
+<tr>
+<td>SR-S2</td>
+<td>All access via presigned URLs — GET ~15 minutes, PUT ~1 hour</td>
+</tr>
+<tr>
+<td>SR-S3</td>
+<td>Upload policies constrain content length and key prefix, so a presigned URL cannot write outside its own job path</td>
+</tr>
+<tr>
+<td>SR-S4</td>
+<td>No API response contains a raw storage path</td>
+</tr>
+<tr>
+<td>SR-S5</td>
+<td>Encryption at rest enabled where the provider supports it</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-transport-and-headers">7. Transport and headers</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SR-T1</td>
+<td>TLS everywhere; HTTP redirects to HTTPS</td>
+</tr>
+<tr>
+<td>SR-T2</td>
+<td>HSTS with a sensible max-age</td>
+</tr>
+<tr>
+<td>SR-T3</td>
+<td><code>X-Content-Type-Options: nosniff</code></td>
+</tr>
+<tr>
+<td>SR-T4</td>
+<td>Restrictive Content-Security-Policy</td>
+</tr>
+<tr>
+<td>SR-T5</td>
+<td><code>Referrer-Policy: strict-origin-when-cross-origin</code></td>
+</tr>
+<tr>
+<td>SR-T6</td>
+<td>CORS allow-lists the known frontend origin; never <code>*</code> with credentials</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-application-security">8. Application security</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SR-P1</td>
+<td>Parameterised queries only. The ORM is not a substitute for thinking about injection</td>
+</tr>
+<tr>
+<td>SR-P2</td>
+<td>All request bodies validated by Pydantic models; unknown fields rejected</td>
+</tr>
+<tr>
+<td>SR-P3</td>
+<td>Output encoding in the frontend; no <code>dangerouslySetInnerHTML</code> with user content</td>
+</tr>
+<tr>
+<td>SR-P4</td>
+<td>No debug mode, stack traces or interactive API docs in production</td>
+</tr>
+<tr>
+<td>SR-P5</td>
+<td>Internal error detail is logged, never returned to the client</td>
+</tr>
+<tr>
+<td>SR-P6</td>
+<td>The worker exposes no inbound ports</td>
+</tr>
+</tbody>
+</table>
+<h2 id="9-rate-limiting-and-quotas">9. Rate limiting and quotas</h2>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Limit</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /auth/login</code>, <code>/auth/register</code></td>
+<td>Per IP and per account</td>
+<td>Brute force</td>
+</tr>
+<tr>
+<td><code>POST /jobs</code></td>
+<td>Per user, per day</td>
+<td>Each job occupies a GPU for minutes — the most expensive endpoint in the system</td>
+</tr>
+<tr>
+<td>Concurrent jobs</td>
+<td>Per user</td>
+<td>Prevents one user monopolising the queue</td>
+</tr>
+<tr>
+<td>Total storage</td>
+<td>Per user</td>
+<td>Cost control</td>
+</tr>
+</tbody>
+</table>
+<p>Values are OQ-11-C.</p>
+<h2 id="10-secrets">10. Secrets</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SR-K1</td>
+<td>All secrets from environment variables, injected at deploy time</td>
+</tr>
+<tr>
+<td>SR-K2</td>
+<td>No secret in the repository, in an image, or in a Compose file</td>
+</tr>
+<tr>
+<td>SR-K3</td>
+<td><code>.env.example</code> lists every variable name with empty values</td>
+</tr>
+<tr>
+<td>SR-K4</td>
+<td>Distinct credentials per environment</td>
+</tr>
+<tr>
+<td>SR-K5</td>
+<td>Repository scanned for secrets in CI</td>
+</tr>
+<tr>
+<td>SR-K6</td>
+<td>Model checkpoints verified by SHA-256 before loading — the Kinetics backbone has already failed an integrity check once on a truncated transfer, so this is experience, not ceremony</td>
+</tr>
+</tbody>
+</table>
+<h2 id="11-logging-and-privacy">11. Logging and privacy</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SR-L1</td>
+<td>Structured JSON logs with request id and, where authenticated, user id</td>
+</tr>
+<tr>
+<td>SR-L2</td>
+<td><strong>Never logged:</strong> passwords, tokens, cookies, presigned URLs, upload contents</td>
+</tr>
+<tr>
+<td>SR-L3</td>
+<td>Filenames may be logged; their content may not</td>
+</tr>
+<tr>
+<td>SR-L4</td>
+<td>Logs retained for a defined period and then discarded</td>
+</tr>
+</tbody>
+</table>
+<h2 id="12-data-protection">12. Data protection</h2>
+<p>Uploaded dashcam footage is personal data in substance, whatever its legal classification: it records identifiable people, vehicles, number plates and locations.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SR-D1</td>
+<td>Stated retention period, enforced automatically</td>
+</tr>
+<tr>
+<td>SR-D2</td>
+<td>User-initiated deletion of any job and of the whole account</td>
+</tr>
+<tr>
+<td>SR-D3</td>
+<td>No transmission of user content to any third party — the system calls no external API</td>
+</tr>
+<tr>
+<td>SR-D4</td>
+<td>Privacy notice stating what is stored, for how long, and how to delete it</td>
+</tr>
+<tr>
+<td>SR-D5</td>
+<td>If a data-protection regime applies (OQ-11-A), add export, rectification and a lawful-basis statement</td>
+</tr>
+</tbody>
+</table>
+<h2 id="13-dependency-security">13. Dependency security</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SR-X1</td>
+<td>All dependencies pinned</td>
+</tr>
+<tr>
+<td>SR-X2</td>
+<td>Vulnerability scanning in CI</td>
+</tr>
+<tr>
+<td>SR-X3</td>
+<td>New dependencies require a licence check — the detector choice (BSD-3 Faster R-CNN over AGPL YOLO) exists for exactly this reason</td>
+</tr>
+<tr>
+<td>SR-X4</td>
+<td>Base images pinned by digest and rebuilt on security updates</td>
+</tr>
+</tbody>
+</table>
+<h2 id="14-verification">14. Verification</h2>
+<p>Security requirements are verified by AC-7 in <a href="13-acceptance-criteria.html"><code>13-acceptance-criteria.md</code></a>, and specifically by tests that attempt cross-user access, path traversal in filenames, expired presigned URLs, and a non-video file renamed to <code>.mp4</code>.</p>
+<h2 id="15-out-of-scope-at-v1">15. Out of scope at v1</h2>
+<p>Penetration testing by a third party · SOC 2 or ISO 27001 · intrusion detection · WAF · multi-factor authentication · content moderation of uploads.</p>
+<h2 id="16-open-questions">16. Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OQ-11-A</td>
+<td>Does a data-protection regime (e.g. GDPR) apply? Determines whether a DPA, export and rectification are required</td>
+</tr>
+<tr>
+<td>OQ-11-B</td>
+<td>Is email verification required at registration?</td>
+</tr>
+<tr>
+<td>OQ-11-C</td>
+<td>Specific rate-limit and quota values</td>
+</tr>
+<tr>
+<td>OQ-11-D</td>
+<td>Is malware scanning required beyond format probing?</td>
+</tr>
+<tr>
+<td>OQ-11-E</td>
+<td>Log retention period</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><strong>Previous:</strong> <a href="10-database-requirements.html"><code>10-database-requirements.md</code></a> · <strong>Next:</strong> <a href="12-testing-qa-requirements.html"><code>12-testing-qa-requirements.md</code></a></p>
+<p class="generated-note">Generated from 11-security-requirements.md by docs/project/build_html.py — do not edit this file. Markdown is the source of truth.</p>
+</main>
+</body>
+</html>

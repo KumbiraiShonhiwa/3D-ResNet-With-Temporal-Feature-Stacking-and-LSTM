@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>05 — Functional Specification</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0f; --paper: #f5f3ee; --rule: #c8c2b6;
+    --accent: #1a3a5c; --accent2: #b5391a; --accent3: #2d6a4f;
+    --muted: #6b6560; --highlight: #e8e2d5; --card: #fffefb;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+      --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+      --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+    --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+    --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--sans);
+    font-size: 16px; line-height: 1.75; font-weight: 300;
+  }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 250px; height: 100vh;
+    background: #16293f; color: #dde5ef; padding: 2rem 0;
+    z-index: 100; overflow-y: auto;
+  }
+  .sidebar-brand {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #7fa8cc; padding: 0 1.4rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 1.2rem; line-height: 1.5;
+  }
+  .sidebar nav a {
+    display: block; padding: 0.38rem 1.4rem; color: #c3d2e2;
+    text-decoration: none; font-size: 0.82rem; border-left: 2px solid transparent;
+  }
+  .sidebar nav a:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .sidebar nav a.active {
+    border-left-color: #7fa8cc; background: rgba(127,168,204,0.14);
+    color: #fff; font-weight: 500;
+  }
+  .nav-section {
+    display: block; padding: 1rem 1.4rem 0.35rem; font-family: var(--mono);
+    font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: #6f8aa6;
+  }
+  .main { margin-left: 250px; padding: 3.5rem 4rem 6rem; max-width: 62rem; }
+  .doc-meta {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem;
+  }
+  h1 {
+    font-family: var(--serif); font-size: 2.3rem; font-weight: 900;
+    line-height: 1.15; margin: 0 0 1.5rem; color: var(--ink); letter-spacing: -0.01em;
+  }
+  h2 {
+    font-family: var(--serif); font-size: 1.55rem; font-weight: 700;
+    margin: 2.5rem 0 0.9rem; color: var(--accent);
+    border-bottom: 1px solid var(--rule); padding-bottom: 0.4rem;
+  }
+  h3 { font-family: var(--serif); font-size: 1.18rem; font-weight: 700; margin: 1.8rem 0 0.6rem; color: var(--accent); }
+  h4 { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin: 1.3rem 0 0.4rem; }
+  p { margin: 0 0 1rem; }
+  ul, ol { margin: 0 0 1rem 1.4rem; }
+  li { margin-bottom: 0.3rem; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  strong { font-weight: 600; }
+  code {
+    font-family: var(--mono); font-size: 0.86em; background: var(--highlight);
+    padding: 0.12em 0.36em; border-radius: 3px;
+  }
+  pre {
+    background: #10233a; color: #dde8f2; padding: 1.1rem 1.3rem; border-radius: 4px;
+    overflow-x: auto; margin: 0 0 1.2rem; font-size: 0.82rem; line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 0 0 1.4rem;
+    font-size: 0.88rem; background: var(--card);
+  }
+  th, td { border: 1px solid var(--rule); padding: 0.5rem 0.7rem; text-align: left; vertical-align: top; }
+  th { background: var(--highlight); font-weight: 600; font-family: var(--sans); }
+  blockquote {
+    border-left: 3px solid var(--accent2); background: var(--highlight);
+    padding: 0.9rem 1.2rem; margin: 0 0 1.2rem; font-style: italic;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .generated-note {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+    border-top: 1px solid var(--rule); margin-top: 3.5rem; padding-top: 1rem;
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 2rem 16px 4rem; }
+    h1 { font-size: 1.7rem; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print { .sidebar { display: none; } .main { margin-left: 0; } }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand">Roadscene Analyser<br>Project Documentation</div>
+  <nav><a href="README.html">Index</a>
+    <span class="nav-section">Why and what</span>
+    <a href="01-project-brief.html">01. Project Brief</a>
+    <a href="02-business-requirements.html">02. Business Requirements</a>
+    <a href="03-product-requirements.html">03. Product Requirements</a>
+    <a href="04-scope-document.html">04. Scope</a>
+    <span class="nav-section">Behaviour</span>
+    <a href="05-functional-specification.html" class="active">05. Functional Specification</a>
+    <a href="13-acceptance-criteria.html">13. Acceptance Criteria</a>
+    <span class="nav-section">How</span>
+    <a href="06-technical-specification.html">06. Technical Specification</a>
+    <a href="07-software-architecture.html">07. Software Architecture</a>
+    <a href="08-uiux-requirements.html">08. UI/UX Requirements</a>
+    <a href="09-api-integration-requirements.html">09. API / Integration</a>
+    <a href="10-database-requirements.html">10. Database</a>
+    <a href="11-security-requirements.html">11. Security</a>
+    <a href="12-testing-qa-requirements.html">12. Testing and QA</a>
+    <span class="nav-section">Delivery</span>
+    <a href="14-project-plan.html">14. Project Plan</a>
+    <a href="15-statement-of-work.html">15. Statement of Work</a>
+    <a href="16-change-request-process.html">16. Change Requests</a>
+    <a href="17-deployment-plan.html">17. Deployment Plan</a>
+    <a href="18-handover-requirements.html">18. Handover</a></nav>
+</aside>
+<main class="main">
+<h1 id="05-functional-specification">05 — Functional Specification</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Document</strong></td>
+<td>Functional Specification</td>
+</tr>
+<tr>
+<td><strong>Project</strong></td>
+<td>Roadscene Analyser <em>(working title)</em></td>
+</tr>
+<tr>
+<td><strong>Version</strong></td>
+<td>0.1 — Draft</td>
+</tr>
+<tr>
+<td><strong>Date</strong></td>
+<td>2026-12-13</td>
+</tr>
+<tr>
+<td><strong>Owner</strong></td>
+<td>Kumbirai Shonhiwa</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Draft for review</td>
+</tr>
+<tr>
+<td><strong>Context files</strong></td>
+<td><a href="../../../.claude/context/01-ingestion-pipeline.md"><code>01-ingestion-pipeline</code></a>, <a href="../../../.claude/context/02-detection-tracking.md"><code>02-detection-tracking</code></a>, <a href="../../../.claude/context/03-model-serving.md"><code>03-model-serving</code></a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="changelog">Changelog</h3>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Author</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>2026-12-13</td>
+<td>K. Shonhiwa</td>
+<td>Initial draft</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-purpose">1. Purpose</h2>
+<p>Describes how each feature behaves — inputs, processing, outputs, and what happens when things go wrong. Requirements are identified <code>FS-n</code> and referenced by <a href="13-acceptance-criteria.html"><code>13-acceptance-criteria.md</code></a>.</p>
+<h2 id="2-processing-pipeline-overview">2. Processing pipeline overview</h2>
+<pre><code> upload ─▶ validate ─▶ decode @10fps ─▶ detect ─▶ map classes ─▶ track
+                                                                   │
+                       annotate ◀── classify ◀── crop + geometry ◀─┘
+                            │
+                            └──▶ persist results ──▶ notify
+</code></pre>
+<p>Only "classify" uses the existing model. Every other stage is new.</p>
+<hr />
+<h2 id="3-f1-account-management">3. F1 — Account management</h2>
+<h3 id="fs-11-registration">FS-1.1 Registration</h3>
+<p>Email and password. Email must be unique and syntactically valid; password minimum 12 characters, checked against a common-password list. On success the user is signed in. On duplicate email the response is deliberately generic — registration must not confirm whether an address is registered.</p>
+<h3 id="fs-12-sign-in">FS-1.2 Sign in</h3>
+<p>Email and password. Failed attempts are rate-limited per IP and per account. The error never distinguishes "unknown email" from "wrong password".</p>
+<h3 id="fs-13-sign-out">FS-1.3 Sign out</h3>
+<p>Revokes the refresh token server-side. A stolen access token remains valid until expiry (15 minutes) by design.</p>
+<h3 id="fs-14-account-deletion">FS-1.4 Account deletion</h3>
+<p>Requires password re-entry. Deletes the user, their jobs, results and every stored object under their prefix. Irreversible, and the confirmation says so.</p>
+<hr />
+<h2 id="4-f2-upload">4. F2 — Upload</h2>
+<h3 id="fs-21-pre-upload-guidance">FS-2.1 Pre-upload guidance</h3>
+<p>Before a file is chosen, the screen states: accepted formats, size and duration limits, the five recognised classes, and that the system is intended for road and dashcam footage.</p>
+<h3 id="fs-22-client-side-validation">FS-2.2 Client-side validation</h3>
+<p>On selection, and <strong>before any bytes leave the browser</strong>: extension against the accepted list, file size against the cap, and duration read from a local <code>&lt;video&gt;</code> element. Failure shows a specific reason and the upload does not begin.</p>
+<h3 id="fs-23-job-creation">FS-2.3 Job creation</h3>
+<p><code>POST /jobs</code> with filename, size and content type returns a job id and a presigned upload target. Status <code>created</code>.</p>
+<h3 id="fs-24-transfer">FS-2.4 Transfer</h3>
+<p>The browser uploads directly to object storage. A byte-level progress bar updates at least every 2 seconds. The user may cancel, which abandons the job and schedules cleanup.</p>
+<h3 id="fs-25-completion">FS-2.5 Completion</h3>
+<p><code>POST /jobs/{id}/complete</code> verifies the object exists and its size matches the declaration, moves the job to <code>queued</code>, and enqueues the processing task.</p>
+<h3 id="fs-26-server-side-validation-in-the-worker">FS-2.6 Server-side validation (in the worker)</h3>
+<p>Authoritative, before any GPU work. <code>ffprobe</code> reads the real container, codec, duration, resolution and frame rate. Any mismatch with the declared values, or any value outside the accepted ranges, fails the job with a specific error code. A client-declared content type is never trusted.</p>
+<hr />
+<h2 id="5-f3-decode">5. F3 — Decode</h2>
+<h3 id="fs-31-frame-extraction">FS-3.1 Frame extraction</h3>
+<p>The video is decoded once to numbered frames in a job-scoped scratch directory. Audio is discarded.</p>
+<h3 id="fs-32-frame-rate-normalisation">FS-3.2 Frame-rate normalisation</h3>
+<p>Frames are resampled to <strong>10 fps</strong>.</p>
+<p>This is behavioural, not incidental. The model was trained on KITTI at 10 Hz, so its 32-frame window spans about 3.2 seconds. Feeding 30 fps frames would compress that window to about 1 second and silently shift the distribution of exactly the velocity and acceleration channels the geometry branch reads. Both the source and working frame rates are recorded so results map back to original timestamps.</p>
+<h3 id="fs-33-bounds">FS-3.3 Bounds</h3>
+<p>Total decoded frames are capped, derived from the duration limit, and the cap is enforced before decoding starts.</p>
+<hr />
+<h2 id="6-f4-detection">6. F4 — Detection</h2>
+<h3 id="fs-41-per-frame-detection">FS-4.1 Per-frame detection</h3>
+<p>Faster R-CNN (COCO, frozen, <code>eval()</code>) runs batched over the decoded frames. Detections below the score threshold (default 0.5) are discarded.</p>
+<h3 id="fs-42-class-filtering">FS-4.2 Class filtering</h3>
+<p>Only <code>car</code>, <code>truck</code>, <code>bus</code>, <code>person</code>, <code>bicycle</code> and <code>motorcycle</code> are retained. Everything else is dropped before tracking.</p>
+<h3 id="fs-43-personbicycle-deduplication">FS-4.3 Person/bicycle deduplication</h3>
+<p>A ridden bicycle typically produces overlapping <code>person</code> and <code>bicycle</code> detections. Where they overlap above an IoU threshold, they are merged into a single box spanning both.</p>
+<p>Without this the same cyclist enters tracking twice and is classified twice, which directly damages the product's weakest measured class — Cyclist recall is 0.56 on nine training examples.</p>
+<h3 id="fs-44-detector-labels-are-not-results">FS-4.4 Detector labels are not results</h3>
+<p>COCO labels decide only <em>what to track</em>. The user never sees them. The project model assigns the class.</p>
+<hr />
+<h2 id="7-f5-tracking">7. F5 — Tracking</h2>
+<h3 id="fs-51-association">FS-5.1 Association</h3>
+<p>Detections are linked frame to frame by IoU and motion prediction, each track receiving a stable integer identifier.</p>
+<h3 id="fs-52-occlusion-tolerance">FS-5.2 Occlusion tolerance</h3>
+<p>A track survives a configurable number of missed frames before termination, so a briefly occluded object is not split into two tracks.</p>
+<h3 id="fs-53-minimum-length">FS-5.3 Minimum length</h3>
+<p>Tracks shorter than the minimum (proposed 5 frames) are discarded, not classified. A one- or two-frame track carries no motion signal, and the geometry branch would receive essentially zeros.</p>
+<h3 id="fs-54-output">FS-5.4 Output</h3>
+<p>Per track: identifier, and per frame a box with its detector confidence.</p>
+<hr />
+<h2 id="8-f6-crop-and-feature-construction">8. F6 — Crop and feature construction</h2>
+<h3 id="fs-61-cropping">FS-6.1 Cropping</h3>
+<p>For each track, each frame's box is expanded by a <strong>15%</strong> context margin, clipped to the frame, and resized to <strong>112×112</strong>. A box whose clipped side falls below <strong>4 px</strong> marks that frame invalid.</p>
+<p>These values mirror <code>BOX_CONTEXT_MARGIN</code>, <code>MIN_BOX_PIXELS</code> and <code>CROP_SIZE</code> in <code>src/config.py</code>. Inference preprocessing must match training preprocessing exactly — margin, minimum size, interpolation and channel order — or accuracy degrades with no visible symptom.</p>
+<h3 id="fs-62-normalisation">FS-6.2 Normalisation</h3>
+<p>Crops are normalised with the Kinetics statistics already defined in <code>src/dataset.py</code>. These are imported, never retyped.</p>
+<h3 id="fs-63-windowing">FS-6.3 Windowing</h3>
+<p>Each track is cut into 32-frame windows. Shorter tracks are padded and the padding <strong>masked</strong>, exactly as in training.</p>
+<h3 id="fs-64-pseudo-geometry">FS-6.4 Pseudo-geometry</h3>
+<p>17 channels per frame are derived from the 2D boxes — 9 base, 8 motion-derived — as specified in <a href="../../../.claude/context/03-model-serving.md"><code>03-model-serving.md</code></a> and <a href="06-technical-specification.html"><code>06-technical-specification.md</code></a>.</p>
+<h3 id="fs-65-tracks-longer-than-one-window">FS-6.5 Tracks longer than one window</h3>
+<p>Several evenly spaced windows are classified and their softmax outputs averaged. The number used is recorded on the result. Judging a 30-second track by its first 3.2 seconds would be arbitrary.</p>
+<hr />
+<h2 id="9-f7-classification">9. F7 — Classification</h2>
+<h3 id="fs-71-inference">FS-7.1 Inference</h3>
+<p>Windows are batched through the model under <code>inference_mode</code> with autocast. Output is a probability distribution over the five classes.</p>
+<h3 id="fs-72-per-track-result">FS-7.2 Per-track result</h3>
+<p>One label per track: the highest-probability class after averaging across windows. The full distribution is retained.</p>
+<h3 id="fs-73-low-confidence">FS-7.3 Low confidence</h3>
+<p>Below the uncertainty threshold the result is still returned, flagged as uncertain, and presented as "closest match" rather than an assertion. Predictions are never silently dropped for low confidence.</p>
+<hr />
+<h2 id="10-f8-annotation">10. F8 — Annotation</h2>
+<h3 id="fs-81-annotated-video">FS-8.1 Annotated video</h3>
+<p>Boxes and labels are drawn per frame and re-encoded to H.264 MP4. Each box carries the track's single class and confidence, consistent for the track's whole life.</p>
+<h3 id="fs-82-visual-encoding">FS-8.2 Visual encoding</h3>
+<p>Class is distinguished by more than colour. Uncertain predictions are visually distinct from confident ones.</p>
+<hr />
+<h2 id="11-f9-results">11. F9 — Results</h2>
+<h3 id="fs-91-persistence">FS-9.1 Persistence</h3>
+<p>Job metadata, per-track results and per-frame boxes are written to the database; the annotated video and JSON to object storage. The model version is recorded on the job.</p>
+<h3 id="fs-92-presentation">FS-9.2 Presentation</h3>
+<p>The results screen shows the annotated video, a per-track table (class, confidence, frame range, duration), and a per-class count summary. Selecting a track seeks the player to its first frame.</p>
+<h3 id="fs-93-export">FS-9.3 Export</h3>
+<p>JSON download per <a href="../../../.claude/context/04-api-contract.md"><code>04-api-contract.md</code></a>. Annotated video download via short-lived presigned URL.</p>
+<hr />
+<h2 id="12-f10-progress-and-failure">12. F10 — Progress and failure</h2>
+<h3 id="fs-101-progress">FS-10.1 Progress</h3>
+<p>The job exposes a named stage and a percentage, polled by the client on a backoff from 2 s to 10 s. Stages: validating, decoding, detecting, tracking, classifying, annotating.</p>
+<h3 id="fs-102-failure">FS-10.2 Failure</h3>
+<p>A failed job records a stable error code and a human-readable reason, and the user is told what to do about it. A job never completes with an empty result presented as success — zero detections is reported as such, with a note that the footage may be unsuitable.</p>
+<h3 id="fs-103-retry">FS-10.3 Retry</h3>
+<p>A failure caused by infrastructure (worker crash, transient storage error) is retried automatically up to a bounded number of attempts. A failure caused by the input is not retried.</p>
+<h3 id="fs-104-cleanup">FS-10.4 Cleanup</h3>
+<p>Scratch directories are removed when a job reaches a terminal state, whether it succeeded or failed.</p>
+<hr />
+<h2 id="13-error-behaviour-summary">13. Error behaviour summary</h2>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Condition</th>
+<th>User sees</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NOT_A_VIDEO</code></td>
+<td>Probe finds no video stream</td>
+<td>"This file is not a video we can read."</td>
+</tr>
+<tr>
+<td><code>UNSUPPORTED_CODEC</code></td>
+<td>Codec outside the accepted set</td>
+<td>Codec named, accepted list given</td>
+</tr>
+<tr>
+<td><code>FILE_TOO_LARGE</code></td>
+<td>Exceeds size cap</td>
+<td>Limit stated</td>
+</tr>
+<tr>
+<td><code>DURATION_EXCEEDED</code></td>
+<td>Exceeds duration cap</td>
+<td>Limit stated</td>
+</tr>
+<tr>
+<td><code>UPLOAD_INCOMPLETE</code></td>
+<td>Object missing or size mismatch at completion</td>
+<td>Prompt to re-upload</td>
+</tr>
+<tr>
+<td><code>QUOTA_EXCEEDED</code></td>
+<td>Per-user limit reached</td>
+<td>Limit and reset time</td>
+</tr>
+<tr>
+<td><code>INFERENCE_FAILED</code></td>
+<td>Unexpected worker error</td>
+<td>Generic message, support reference; details logged, not exposed</td>
+</tr>
+<tr>
+<td><em>(no error)</em></td>
+<td>Zero objects detected</td>
+<td>Completed with an empty result and an explanation</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="14-open-questions">14. Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OQ-05-A</td>
+<td>Minimum track length (FS-5.3)</td>
+</tr>
+<tr>
+<td>OQ-05-B</td>
+<td>Detection score threshold and person/bicycle merge IoU (FS-4.1, FS-4.3)</td>
+</tr>
+<tr>
+<td>OQ-05-C</td>
+<td>Uncertainty threshold (FS-7.3)</td>
+</tr>
+<tr>
+<td>OQ-05-D</td>
+<td>Number of windows per long track (FS-6.5)</td>
+</tr>
+<tr>
+<td>OQ-05-E</td>
+<td>Whether detection runs on every frame or every Nth with interpolation</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><strong>Previous:</strong> <a href="04-scope-document.html"><code>04-scope-document.md</code></a> · <strong>Next:</strong> <a href="06-technical-specification.html"><code>06-technical-specification.md</code></a></p>
+<p class="generated-note">Generated from 05-functional-specification.md by docs/project/build_html.py — do not edit this file. Markdown is the source of truth.</p>
+</main>
+</body>
+</html>

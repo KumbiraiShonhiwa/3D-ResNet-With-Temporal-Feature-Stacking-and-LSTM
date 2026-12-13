@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Documentation — Roadscene Analyser</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0f; --paper: #f5f3ee; --rule: #c8c2b6;
+    --accent: #1a3a5c; --accent2: #b5391a; --accent3: #2d6a4f;
+    --muted: #6b6560; --highlight: #e8e2d5; --card: #fffefb;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+      --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+      --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+    --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+    --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--sans);
+    font-size: 16px; line-height: 1.75; font-weight: 300;
+  }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 250px; height: 100vh;
+    background: #16293f; color: #dde5ef; padding: 2rem 0;
+    z-index: 100; overflow-y: auto;
+  }
+  .sidebar-brand {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #7fa8cc; padding: 0 1.4rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 1.2rem; line-height: 1.5;
+  }
+  .sidebar nav a {
+    display: block; padding: 0.38rem 1.4rem; color: #c3d2e2;
+    text-decoration: none; font-size: 0.82rem; border-left: 2px solid transparent;
+  }
+  .sidebar nav a:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .sidebar nav a.active {
+    border-left-color: #7fa8cc; background: rgba(127,168,204,0.14);
+    color: #fff; font-weight: 500;
+  }
+  .nav-section {
+    display: block; padding: 1rem 1.4rem 0.35rem; font-family: var(--mono);
+    font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: #6f8aa6;
+  }
+  .main { margin-left: 250px; padding: 3.5rem 4rem 6rem; max-width: 62rem; }
+  .doc-meta {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem;
+  }
+  h1 {
+    font-family: var(--serif); font-size: 2.3rem; font-weight: 900;
+    line-height: 1.15; margin: 0 0 1.5rem; color: var(--ink); letter-spacing: -0.01em;
+  }
+  h2 {
+    font-family: var(--serif); font-size: 1.55rem; font-weight: 700;
+    margin: 2.5rem 0 0.9rem; color: var(--accent);
+    border-bottom: 1px solid var(--rule); padding-bottom: 0.4rem;
+  }
+  h3 { font-family: var(--serif); font-size: 1.18rem; font-weight: 700; margin: 1.8rem 0 0.6rem; color: var(--accent); }
+  h4 { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin: 1.3rem 0 0.4rem; }
+  p { margin: 0 0 1rem; }
+  ul, ol { margin: 0 0 1rem 1.4rem; }
+  li { margin-bottom: 0.3rem; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  strong { font-weight: 600; }
+  code {
+    font-family: var(--mono); font-size: 0.86em; background: var(--highlight);
+    padding: 0.12em 0.36em; border-radius: 3px;
+  }
+  pre {
+    background: #10233a; color: #dde8f2; padding: 1.1rem 1.3rem; border-radius: 4px;
+    overflow-x: auto; margin: 0 0 1.2rem; font-size: 0.82rem; line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 0 0 1.4rem;
+    font-size: 0.88rem; background: var(--card);
+  }
+  th, td { border: 1px solid var(--rule); padding: 0.5rem 0.7rem; text-align: left; vertical-align: top; }
+  th { background: var(--highlight); font-weight: 600; font-family: var(--sans); }
+  blockquote {
+    border-left: 3px solid var(--accent2); background: var(--highlight);
+    padding: 0.9rem 1.2rem; margin: 0 0 1.2rem; font-style: italic;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .generated-note {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+    border-top: 1px solid var(--rule); margin-top: 3.5rem; padding-top: 1rem;
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 2rem 16px 4rem; }
+    h1 { font-size: 1.7rem; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print { .sidebar { display: none; } .main { margin-left: 0; } }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand">Roadscene Analyser<br>Project Documentation</div>
+  <nav><a href="README.html" class="active">Index</a>
+    <span class="nav-section">Why and what</span>
+    <a href="01-project-brief.html">01. Project Brief</a>
+    <a href="02-business-requirements.html">02. Business Requirements</a>
+    <a href="03-product-requirements.html">03. Product Requirements</a>
+    <a href="04-scope-document.html">04. Scope</a>
+    <span class="nav-section">Behaviour</span>
+    <a href="05-functional-specification.html">05. Functional Specification</a>
+    <a href="13-acceptance-criteria.html">13. Acceptance Criteria</a>
+    <span class="nav-section">How</span>
+    <a href="06-technical-specification.html">06. Technical Specification</a>
+    <a href="07-software-architecture.html">07. Software Architecture</a>
+    <a href="08-uiux-requirements.html">08. UI/UX Requirements</a>
+    <a href="09-api-integration-requirements.html">09. API / Integration</a>
+    <a href="10-database-requirements.html">10. Database</a>
+    <a href="11-security-requirements.html">11. Security</a>
+    <a href="12-testing-qa-requirements.html">12. Testing and QA</a>
+    <span class="nav-section">Delivery</span>
+    <a href="14-project-plan.html">14. Project Plan</a>
+    <a href="15-statement-of-work.html">15. Statement of Work</a>
+    <a href="16-change-request-process.html">16. Change Requests</a>
+    <a href="17-deployment-plan.html">17. Deployment Plan</a>
+    <a href="18-handover-requirements.html">18. Handover</a></nav>
+</aside>
+<main class="main">
+<h1 id="project-documentation-roadscene-analyser">Project Documentation — Roadscene Analyser</h1>
+<p>Documentation for a planned web application that lets users upload road or dashcam video and receive objects detected, tracked and classified by this repository's 3D ResNet model.</p>
+<p><strong>Status:</strong> Draft for review · <strong>Date:</strong> 2026-12-13 · <strong>Owner:</strong> Kumbirai Shonhiwa</p>
+<hr />
+<h2 id="read-this-first">Read this first</h2>
+<p>The repository contains a <strong>tracklet classifier, not a detector</strong>. It is handed ground-truth 3D boxes from KITTI annotations, with calibration and LiDAR-derived geometry, and it classifies the object. An uploaded MP4 provides none of that.</p>
+<p>The application therefore adds a detector and a tracker upstream and retrains the geometry branch on features derived from 2D boxes. That gap is the main thing these documents exist to handle, and it is stated in each of them rather than buried.</p>
+<hr />
+<h2 id="the-documents">The documents</h2>
+<h3 id="why-and-what">Why and what</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Document</th>
+<th>Defines</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td><a href="01-project-brief.html">Project Brief</a></td>
+<td>Business problem, objective, expected outcome</td>
+</tr>
+<tr>
+<td>02</td>
+<td><a href="02-business-requirements.html">Business Requirements</a></td>
+<td>What the business needs</td>
+</tr>
+<tr>
+<td>03</td>
+<td><a href="03-product-requirements.html">Product Requirements</a></td>
+<td>Product functionality and user requirements</td>
+</tr>
+<tr>
+<td>04</td>
+<td><a href="04-scope-document.html">Scope Document</a></td>
+<td>What is included and excluded</td>
+</tr>
+</tbody>
+</table>
+<h3 id="behaviour">Behaviour</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Document</th>
+<th>Defines</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>05</td>
+<td><a href="05-functional-specification.html">Functional Specification</a></td>
+<td>How features behave</td>
+</tr>
+<tr>
+<td>13</td>
+<td><a href="13-acceptance-criteria.html">Acceptance Criteria</a></td>
+<td>When something is complete</td>
+</tr>
+</tbody>
+</table>
+<h3 id="how">How</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Document</th>
+<th>Defines</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>06</td>
+<td><a href="06-technical-specification.html">Technical Specification</a></td>
+<td>Technical expectations and constraints</td>
+</tr>
+<tr>
+<td>07</td>
+<td><a href="07-software-architecture.html">Software Architecture</a></td>
+<td>How the system is structured</td>
+</tr>
+<tr>
+<td>08</td>
+<td><a href="08-uiux-requirements.html">UI/UX Requirements</a></td>
+<td>Interface and experience expectations</td>
+</tr>
+<tr>
+<td>09</td>
+<td><a href="09-api-integration-requirements.html">API / Integration Requirements</a></td>
+<td>Internal and external communication</td>
+</tr>
+<tr>
+<td>10</td>
+<td><a href="10-database-requirements.html">Database Requirements</a></td>
+<td>Data structures and relationships</td>
+</tr>
+<tr>
+<td>11</td>
+<td><a href="11-security-requirements.html">Security Requirements</a></td>
+<td>Security and access expectations</td>
+</tr>
+<tr>
+<td>12</td>
+<td><a href="12-testing-qa-requirements.html">Testing and QA Requirements</a></td>
+<td>How functionality is validated</td>
+</tr>
+</tbody>
+</table>
+<h3 id="commercial-and-delivery">Commercial and delivery</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Document</th>
+<th>Defines</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14</td>
+<td><a href="14-project-plan.html">Project Plan</a></td>
+<td>Milestones, dependencies, delivery stages</td>
+</tr>
+<tr>
+<td>15</td>
+<td><a href="15-statement-of-work.html">Statement of Work</a></td>
+<td>Commercial and contractual responsibilities</td>
+</tr>
+<tr>
+<td>16</td>
+<td><a href="16-change-request-process.html">Change Request Process</a></td>
+<td>How scope changes are handled</td>
+</tr>
+<tr>
+<td>17</td>
+<td><a href="17-deployment-plan.html">Deployment Plan</a></td>
+<td>How the application reaches production</td>
+</tr>
+<tr>
+<td>18</td>
+<td><a href="18-handover-requirements.html">Handover Requirements</a></td>
+<td>What is transferred at delivery</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="agreed-decisions">Agreed decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Choice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pipeline</td>
+<td>Detector + tracker upstream; retrain on 2D pseudo-geometry, 17 channels retained</td>
+</tr>
+<tr>
+<td>Shape</td>
+<td>Web application with an asynchronous job queue</td>
+</tr>
+<tr>
+<td>Stack</td>
+<td>FastAPI · Celery + Redis · PostgreSQL · S3-compatible storage · React + Vite + TypeScript</td>
+</tr>
+<tr>
+<td>Deployment</td>
+<td>Docker Compose on a single GPU host</td>
+</tr>
+<tr>
+<td>Access</td>
+<td>Multi-user accounts, private uploads, row-level ownership</td>
+</tr>
+<tr>
+<td>Detector</td>
+<td>torchvision Faster R-CNN (BSD-3), <strong>not</strong> YOLO (AGPL-3.0)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="measured-baseline">Measured baseline</h2>
+<p>Leave-one-video-out, nine folds, 293 tracklets, frozen backbone — <code>runs/cv_temporal_fpn_bilstm.json</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pooled accuracy</td>
+<td>0.922</td>
+</tr>
+<tr>
+<td>Macro F1, fold mean ± sd</td>
+<td>0.847 ± 0.149</td>
+</tr>
+<tr>
+<td>Majority-class baseline</td>
+<td>0.802</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The standard deviation of 0.149 governs what can be claimed.</strong> A difference smaller than that is not a result. Acceptance criteria and model gates are written accordingly.</p>
+<p>Every figure in these documents traces to a file in <code>runs/</code>. No figure is estimated.</p>
+<hr />
+<h2 id="implementation-context-files">Implementation context files</h2>
+<p>The documents are the specification. The files in <a href="../../../.claude/context/"><code>.claude/context/</code></a> are their operating distillation — what Claude reads while building. They are kept in step: a change to one is a change to both.</p>
+<p>Start at <a href="../../../CLAUDE.md"><code>CLAUDE.md</code></a>.</p>
+<hr />
+<h2 id="generating-the-html-version">Generating the HTML version</h2>
+<p>Markdown is the source of truth. The styled HTML in <code>html/</code> is generated.</p>
+<pre><code class="language-bash">pip install -r requirements-docs.txt
+python docs/project/build_html.py
+</code></pre>
+<p>Never hand-edit files in <code>html/</code>.</p>
+<hr />
+<h2 id="open-questions">Open questions</h2>
+<p>Each document carries its own open-questions table. The ones blocking work are consolidated in <a href="14-project-plan.html"><code>14-project-plan.md</code></a> §6.</p>
+<p>The most significant is <strong>OQ-02-A</strong> — whether this is a commercial engagement or a personal and academic project. It determines the Statement of Work's commercial terms, the depth of the security requirements and the handover recipient.</p>
+<p class="generated-note">Generated from README.md by docs/project/build_html.py — do not edit this file. Markdown is the source of truth.</p>
+</main>
+</body>
+</html>

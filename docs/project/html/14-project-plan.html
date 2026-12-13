@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>14 — Project Plan</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0f; --paper: #f5f3ee; --rule: #c8c2b6;
+    --accent: #1a3a5c; --accent2: #b5391a; --accent3: #2d6a4f;
+    --muted: #6b6560; --highlight: #e8e2d5; --card: #fffefb;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+      --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+      --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+    --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+    --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--sans);
+    font-size: 16px; line-height: 1.75; font-weight: 300;
+  }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 250px; height: 100vh;
+    background: #16293f; color: #dde5ef; padding: 2rem 0;
+    z-index: 100; overflow-y: auto;
+  }
+  .sidebar-brand {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #7fa8cc; padding: 0 1.4rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 1.2rem; line-height: 1.5;
+  }
+  .sidebar nav a {
+    display: block; padding: 0.38rem 1.4rem; color: #c3d2e2;
+    text-decoration: none; font-size: 0.82rem; border-left: 2px solid transparent;
+  }
+  .sidebar nav a:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .sidebar nav a.active {
+    border-left-color: #7fa8cc; background: rgba(127,168,204,0.14);
+    color: #fff; font-weight: 500;
+  }
+  .nav-section {
+    display: block; padding: 1rem 1.4rem 0.35rem; font-family: var(--mono);
+    font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: #6f8aa6;
+  }
+  .main { margin-left: 250px; padding: 3.5rem 4rem 6rem; max-width: 62rem; }
+  .doc-meta {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem;
+  }
+  h1 {
+    font-family: var(--serif); font-size: 2.3rem; font-weight: 900;
+    line-height: 1.15; margin: 0 0 1.5rem; color: var(--ink); letter-spacing: -0.01em;
+  }
+  h2 {
+    font-family: var(--serif); font-size: 1.55rem; font-weight: 700;
+    margin: 2.5rem 0 0.9rem; color: var(--accent);
+    border-bottom: 1px solid var(--rule); padding-bottom: 0.4rem;
+  }
+  h3 { font-family: var(--serif); font-size: 1.18rem; font-weight: 700; margin: 1.8rem 0 0.6rem; color: var(--accent); }
+  h4 { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin: 1.3rem 0 0.4rem; }
+  p { margin: 0 0 1rem; }
+  ul, ol { margin: 0 0 1rem 1.4rem; }
+  li { margin-bottom: 0.3rem; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  strong { font-weight: 600; }
+  code {
+    font-family: var(--mono); font-size: 0.86em; background: var(--highlight);
+    padding: 0.12em 0.36em; border-radius: 3px;
+  }
+  pre {
+    background: #10233a; color: #dde8f2; padding: 1.1rem 1.3rem; border-radius: 4px;
+    overflow-x: auto; margin: 0 0 1.2rem; font-size: 0.82rem; line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 0 0 1.4rem;
+    font-size: 0.88rem; background: var(--card);
+  }
+  th, td { border: 1px solid var(--rule); padding: 0.5rem 0.7rem; text-align: left; vertical-align: top; }
+  th { background: var(--highlight); font-weight: 600; font-family: var(--sans); }
+  blockquote {
+    border-left: 3px solid var(--accent2); background: var(--highlight);
+    padding: 0.9rem 1.2rem; margin: 0 0 1.2rem; font-style: italic;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .generated-note {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+    border-top: 1px solid var(--rule); margin-top: 3.5rem; padding-top: 1rem;
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 2rem 16px 4rem; }
+    h1 { font-size: 1.7rem; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print { .sidebar { display: none; } .main { margin-left: 0; } }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand">Roadscene Analyser<br>Project Documentation</div>
+  <nav><a href="README.html">Index</a>
+    <span class="nav-section">Why and what</span>
+    <a href="01-project-brief.html">01. Project Brief</a>
+    <a href="02-business-requirements.html">02. Business Requirements</a>
+    <a href="03-product-requirements.html">03. Product Requirements</a>
+    <a href="04-scope-document.html">04. Scope</a>
+    <span class="nav-section">Behaviour</span>
+    <a href="05-functional-specification.html">05. Functional Specification</a>
+    <a href="13-acceptance-criteria.html">13. Acceptance Criteria</a>
+    <span class="nav-section">How</span>
+    <a href="06-technical-specification.html">06. Technical Specification</a>
+    <a href="07-software-architecture.html">07. Software Architecture</a>
+    <a href="08-uiux-requirements.html">08. UI/UX Requirements</a>
+    <a href="09-api-integration-requirements.html">09. API / Integration</a>
+    <a href="10-database-requirements.html">10. Database</a>
+    <a href="11-security-requirements.html">11. Security</a>
+    <a href="12-testing-qa-requirements.html">12. Testing and QA</a>
+    <span class="nav-section">Delivery</span>
+    <a href="14-project-plan.html" class="active">14. Project Plan</a>
+    <a href="15-statement-of-work.html">15. Statement of Work</a>
+    <a href="16-change-request-process.html">16. Change Requests</a>
+    <a href="17-deployment-plan.html">17. Deployment Plan</a>
+    <a href="18-handover-requirements.html">18. Handover</a></nav>
+</aside>
+<main class="main">
+<h1 id="14-project-plan">14 — Project Plan</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Document</strong></td>
+<td>Project Plan</td>
+</tr>
+<tr>
+<td><strong>Project</strong></td>
+<td>Roadscene Analyser <em>(working title)</em></td>
+</tr>
+<tr>
+<td><strong>Version</strong></td>
+<td>0.1 — Draft</td>
+</tr>
+<tr>
+<td><strong>Date</strong></td>
+<td>2026-12-13</td>
+</tr>
+<tr>
+<td><strong>Owner</strong></td>
+<td>Kumbirai Shonhiwa</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Draft for review</td>
+</tr>
+</tbody>
+</table>
+<h3 id="changelog">Changelog</h3>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Author</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>2026-12-13</td>
+<td>K. Shonhiwa</td>
+<td>Initial draft</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-purpose">1. Purpose</h2>
+<p>Defines milestones, dependencies and delivery stages.</p>
+<h2 id="2-approach">2. Approach</h2>
+<p>Sequenced so that <strong>the riskiest unknown is resolved first</strong>. The project's central uncertainty is not whether a web application can be built — it is whether the model still works when its LiDAR geometry is replaced with 2D box geometry and its boxes come from a detector rather than ground truth.</p>
+<p>That question is answered in Phase 1, before any application code is written. If the answer is poor, the product's claims change, and it is far cheaper to learn that in week two than in week ten.</p>
+<h2 id="3-phases">3. Phases</h2>
+<h3 id="phase-0-documentation-and-decisions-complete">Phase 0 — Documentation and decisions <em>(complete)</em></h3>
+<table>
+<thead>
+<tr>
+<th>Deliverable</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>18 project documents</td>
+<td>This set</td>
+</tr>
+<tr>
+<td><code>CLAUDE.md</code> and <code>.claude/context/</code></td>
+<td>Complete</td>
+</tr>
+<tr>
+<td>Key decisions: pipeline, stack, deployment, access, detector</td>
+<td>Agreed</td>
+</tr>
+<tr>
+<td>Branch and repository hygiene</td>
+<td>Complete</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit:</strong> documents reviewed and accepted; blocking open questions answered (see §6).</p>
+<hr />
+<h3 id="phase-1-model-viability-the-gate">Phase 1 — Model viability <em>(the gate)</em></h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Task</th>
+<th>Depends on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.1</td>
+<td>Persist the projected 2D box and frame size in <code>build_crop_cache</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>Rebuild the crop cache</td>
+<td>1.1</td>
+</tr>
+<tr>
+<td>1.3</td>
+<td>Implement 17-channel 2D pseudo-geometry derivation</td>
+<td>1.2</td>
+</tr>
+<tr>
+<td>1.4</td>
+<td>Add box-jitter augmentation</td>
+<td>1.3</td>
+</tr>
+<tr>
+<td>1.5</td>
+<td>Re-run leave-one-video-out with the new geometry branch</td>
+<td>1.3</td>
+</tr>
+<tr>
+<td>1.6</td>
+<td>Measure accuracy under simulated box noise</td>
+<td>1.4, 1.5</td>
+</tr>
+<tr>
+<td>1.7</td>
+<td>Add <code>--mode production</code>; produce a versioned checkpoint</td>
+<td>1.5</td>
+</tr>
+<tr>
+<td>1.8</td>
+<td>Publish measured results and update the technical report</td>
+<td>1.5, 1.6</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit gate.</strong> Proceed only if MG1–MG3 in <a href="12-testing-qa-requirements.html"><code>12-testing-qa-requirements.md</code></a> pass: fold-mean macro F1 ≥ 0.698, pooled accuracy above 0.802, no class at zero recall.</p>
+<p><strong>If the gate fails:</strong> stop and reconsider. Options are a visual-only model, a reduced class set, or repositioning the product. Building an application on a model that has collapsed would be the most expensive possible mistake.</p>
+<hr />
+<h3 id="phase-2-inference-pipeline">Phase 2 — Inference pipeline</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Task</th>
+<th>Depends on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.1</td>
+<td>Video probe and validation</td>
+<td>—</td>
+</tr>
+<tr>
+<td>2.2</td>
+<td>Decode with 10 fps resampling</td>
+<td>2.1</td>
+</tr>
+<tr>
+<td>2.3</td>
+<td>Detection stage with COCO class filtering</td>
+<td>2.2</td>
+</tr>
+<tr>
+<td>2.4</td>
+<td>Person/bicycle deduplication</td>
+<td>2.3</td>
+</tr>
+<tr>
+<td>2.5</td>
+<td>Tracker integration</td>
+<td>2.3</td>
+</tr>
+<tr>
+<td>2.6</td>
+<td>Crop and feature construction</td>
+<td>2.5, 1.3</td>
+</tr>
+<tr>
+<td>2.7</td>
+<td><strong>Preprocessing-parity test</strong></td>
+<td>2.6</td>
+</tr>
+<tr>
+<td>2.8</td>
+<td>Classification with multi-window averaging</td>
+<td>2.6, 1.7</td>
+</tr>
+<tr>
+<td>2.9</td>
+<td>Annotated video generation</td>
+<td>2.8</td>
+</tr>
+<tr>
+<td>2.10</td>
+<td>End-to-end CLI run on a fixture clip</td>
+<td>2.1–2.9</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit:</strong> a video file in, classified tracks and an annotated video out, from the command line, with parity test passing.</p>
+<hr />
+<h3 id="phase-3-application-skeleton">Phase 3 — Application skeleton</h3>
+<p>Runs <strong>in parallel with Phase 2</strong> — it shares no dependency with the pipeline beyond the eventual task call.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Task</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3.1</td>
+<td>FastAPI scaffold, settings, health endpoints</td>
+</tr>
+<tr>
+<td>3.2</td>
+<td>PostgreSQL schema and Alembic migrations</td>
+</tr>
+<tr>
+<td>3.3</td>
+<td>Registration, sign-in, token handling</td>
+</tr>
+<tr>
+<td>3.4</td>
+<td>Object storage service and presigned URLs</td>
+</tr>
+<tr>
+<td>3.5</td>
+<td>Job model and lifecycle transitions</td>
+</tr>
+<tr>
+<td>3.6</td>
+<td>Celery wiring, worker container, GPU access</td>
+</tr>
+<tr>
+<td>3.7</td>
+<td>Job endpoints</td>
+</tr>
+<tr>
+<td>3.8</td>
+<td>Ownership dependency and cross-user access tests</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit:</strong> a job can be created, uploaded, queued and executed by a stub task.</p>
+<hr />
+<h3 id="phase-4-integration">Phase 4 — Integration</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Task</th>
+<th>Depends on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4.1</td>
+<td>Replace the stub with the real pipeline</td>
+<td>2.10, 3.6</td>
+</tr>
+<tr>
+<td>4.2</td>
+<td>Stage-level progress reporting</td>
+<td>4.1</td>
+</tr>
+<tr>
+<td>4.3</td>
+<td>Result persistence</td>
+<td>4.1</td>
+</tr>
+<tr>
+<td>4.4</td>
+<td>Results and video endpoints</td>
+<td>4.3</td>
+</tr>
+<tr>
+<td>4.5</td>
+<td>Failure handling, retries, cleanup</td>
+<td>4.1</td>
+</tr>
+<tr>
+<td>4.6</td>
+<td>Integration and pipeline tests</td>
+<td>4.1–4.5</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit:</strong> upload via API, poll to completion, retrieve results.</p>
+<hr />
+<h3 id="phase-5-frontend">Phase 5 — Frontend</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Task</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5.1</td>
+<td>Vite + React + TypeScript scaffold, routing, API client</td>
+</tr>
+<tr>
+<td>5.2</td>
+<td>Auth screens and session handling</td>
+</tr>
+<tr>
+<td>5.3</td>
+<td>Upload with client-side validation and progress</td>
+</tr>
+<tr>
+<td>5.4</td>
+<td>Dashboard with polling</td>
+</tr>
+<tr>
+<td>5.5</td>
+<td>Job detail — running state</td>
+</tr>
+<tr>
+<td>5.6</td>
+<td>Results — player, table, summary, export</td>
+</tr>
+<tr>
+<td>5.7</td>
+<td>Confidence and uncertainty presentation</td>
+</tr>
+<tr>
+<td>5.8</td>
+<td>Responsive and accessibility pass</td>
+</tr>
+<tr>
+<td>5.9</td>
+<td>Frontend tests and Playwright E2E</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit:</strong> every user story in <a href="03-product-requirements.html"><code>03-product-requirements.md</code></a> demonstrable in a browser.</p>
+<hr />
+<h3 id="phase-6-hardening-and-deployment">Phase 6 — Hardening and deployment</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Task</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>6.1</td>
+<td>Rate limiting and quotas</td>
+</tr>
+<tr>
+<td>6.2</td>
+<td>Security test suite (AC-7)</td>
+</tr>
+<tr>
+<td>6.3</td>
+<td>Retention and cleanup jobs</td>
+</tr>
+<tr>
+<td>6.4</td>
+<td>Structured logging and metrics</td>
+</tr>
+<tr>
+<td>6.5</td>
+<td>Production Compose, TLS, domain</td>
+</tr>
+<tr>
+<td>6.6</td>
+<td>Backup and verified restore</td>
+</tr>
+<tr>
+<td>6.7</td>
+<td>Deployment rehearsal and rollback test</td>
+</tr>
+<tr>
+<td>6.8</td>
+<td>Performance measurement against targets</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit:</strong> deployed, reachable over TLS, fixture clip completing in production.</p>
+<hr />
+<h3 id="phase-7-handover">Phase 7 — Handover</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Task</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7.1</td>
+<td>Operations runbook</td>
+</tr>
+<tr>
+<td>7.2</td>
+<td>Deployment walkthrough with a third party</td>
+</tr>
+<tr>
+<td>7.3</td>
+<td>Credential and access transfer</td>
+</tr>
+<tr>
+<td>7.4</td>
+<td>Final documentation pass against built reality</td>
+</tr>
+<tr>
+<td>7.5</td>
+<td>Acceptance review against <a href="13-acceptance-criteria.html"><code>13-acceptance-criteria.md</code></a></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="4-dependency-map">4. Dependency map</h2>
+<pre><code>Phase 0 ──▶ Phase 1 ──[GATE]──┬──▶ Phase 2 ──┐
+                              │              ├──▶ Phase 4 ──▶ Phase 5 ──▶ Phase 6 ──▶ Phase 7
+                              └──▶ Phase 3 ──┘
+</code></pre>
+<p>Phases 2 and 3 run concurrently. Everything else is strictly sequential.</p>
+<h2 id="5-critical-path-and-principal-risks">5. Critical path and principal risks</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Phase</th>
+<th>Response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pseudo-geometry retrain degrades the model</td>
+<td>1</td>
+<td>Gate before any application work</td>
+</tr>
+<tr>
+<td>Detector boxes prove much noisier than ground truth</td>
+<td>1, 2</td>
+<td>Jitter augmentation; measure the gap at 1.6</td>
+</tr>
+<tr>
+<td>Both models exceed 6 GB GPU memory</td>
+<td>2</td>
+<td>Measure early; load sequentially if needed</td>
+</tr>
+<tr>
+<td>Preprocessing drift</td>
+<td>2</td>
+<td>Parity test at 2.7, before integration</td>
+</tr>
+<tr>
+<td>Tracker selection proves unsuitable</td>
+<td>2</td>
+<td>Interface-based so it can be swapped</td>
+</tr>
+<tr>
+<td>Single GPU throughput</td>
+<td>6</td>
+<td>Queue absorbs load; scale-out documented</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-blocking-open-questions">6. Blocking open questions</h2>
+<p>These must be answered before the phase named:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Blocks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OQ-03-A</td>
+<td>Maximum duration, resolution, file size</td>
+<td>Phase 2</td>
+</tr>
+<tr>
+<td>OQ-06-A</td>
+<td>Tracker library</td>
+<td>Phase 2</td>
+</tr>
+<tr>
+<td>OQ-04-A</td>
+<td>Annotated video in v1?</td>
+<td>Phase 2 scope</td>
+</tr>
+<tr>
+<td>OQ-04-B</td>
+<td>Complete the staged fine-tune first?</td>
+<td>Phase 1</td>
+</tr>
+<tr>
+<td>OQ-11-A</td>
+<td>Does a data-protection regime apply?</td>
+<td>Phase 6</td>
+</tr>
+<tr>
+<td>OQ-09-B</td>
+<td>Quota values</td>
+<td>Phase 6</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-estimation">7. Estimation</h2>
+<p>Durations are <strong>deliberately not stated</strong> in this draft. They depend on OQ-02-A — whether this is a commercial engagement or a personal/academic project — and on the availability model, neither of which is settled. Sequencing, dependencies and gates are fixed; a schedule is added once those answers exist and is governed thereafter by <a href="16-change-request-process.html"><code>16-change-request-process.md</code></a>.</p>
+<hr />
+<p><strong>Previous:</strong> <a href="13-acceptance-criteria.html"><code>13-acceptance-criteria.md</code></a> · <strong>Next:</strong> <a href="15-statement-of-work.html"><code>15-statement-of-work.md</code></a></p>
+<p class="generated-note">Generated from 14-project-plan.md by docs/project/build_html.py — do not edit this file. Markdown is the source of truth.</p>
+</main>
+</body>
+</html>

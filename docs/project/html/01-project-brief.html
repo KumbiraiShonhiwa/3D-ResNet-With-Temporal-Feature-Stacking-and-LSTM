@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>01 — Project Brief</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0f; --paper: #f5f3ee; --rule: #c8c2b6;
+    --accent: #1a3a5c; --accent2: #b5391a; --accent3: #2d6a4f;
+    --muted: #6b6560; --highlight: #e8e2d5; --card: #fffefb;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+      --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+      --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+    --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+    --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--sans);
+    font-size: 16px; line-height: 1.75; font-weight: 300;
+  }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 250px; height: 100vh;
+    background: #16293f; color: #dde5ef; padding: 2rem 0;
+    z-index: 100; overflow-y: auto;
+  }
+  .sidebar-brand {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #7fa8cc; padding: 0 1.4rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 1.2rem; line-height: 1.5;
+  }
+  .sidebar nav a {
+    display: block; padding: 0.38rem 1.4rem; color: #c3d2e2;
+    text-decoration: none; font-size: 0.82rem; border-left: 2px solid transparent;
+  }
+  .sidebar nav a:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .sidebar nav a.active {
+    border-left-color: #7fa8cc; background: rgba(127,168,204,0.14);
+    color: #fff; font-weight: 500;
+  }
+  .nav-section {
+    display: block; padding: 1rem 1.4rem 0.35rem; font-family: var(--mono);
+    font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: #6f8aa6;
+  }
+  .main { margin-left: 250px; padding: 3.5rem 4rem 6rem; max-width: 62rem; }
+  .doc-meta {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem;
+  }
+  h1 {
+    font-family: var(--serif); font-size: 2.3rem; font-weight: 900;
+    line-height: 1.15; margin: 0 0 1.5rem; color: var(--ink); letter-spacing: -0.01em;
+  }
+  h2 {
+    font-family: var(--serif); font-size: 1.55rem; font-weight: 700;
+    margin: 2.5rem 0 0.9rem; color: var(--accent);
+    border-bottom: 1px solid var(--rule); padding-bottom: 0.4rem;
+  }
+  h3 { font-family: var(--serif); font-size: 1.18rem; font-weight: 700; margin: 1.8rem 0 0.6rem; color: var(--accent); }
+  h4 { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin: 1.3rem 0 0.4rem; }
+  p { margin: 0 0 1rem; }
+  ul, ol { margin: 0 0 1rem 1.4rem; }
+  li { margin-bottom: 0.3rem; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  strong { font-weight: 600; }
+  code {
+    font-family: var(--mono); font-size: 0.86em; background: var(--highlight);
+    padding: 0.12em 0.36em; border-radius: 3px;
+  }
+  pre {
+    background: #10233a; color: #dde8f2; padding: 1.1rem 1.3rem; border-radius: 4px;
+    overflow-x: auto; margin: 0 0 1.2rem; font-size: 0.82rem; line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 0 0 1.4rem;
+    font-size: 0.88rem; background: var(--card);
+  }
+  th, td { border: 1px solid var(--rule); padding: 0.5rem 0.7rem; text-align: left; vertical-align: top; }
+  th { background: var(--highlight); font-weight: 600; font-family: var(--sans); }
+  blockquote {
+    border-left: 3px solid var(--accent2); background: var(--highlight);
+    padding: 0.9rem 1.2rem; margin: 0 0 1.2rem; font-style: italic;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .generated-note {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+    border-top: 1px solid var(--rule); margin-top: 3.5rem; padding-top: 1rem;
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 2rem 16px 4rem; }
+    h1 { font-size: 1.7rem; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print { .sidebar { display: none; } .main { margin-left: 0; } }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand">Roadscene Analyser<br>Project Documentation</div>
+  <nav><a href="README.html">Index</a>
+    <span class="nav-section">Why and what</span>
+    <a href="01-project-brief.html" class="active">01. Project Brief</a>
+    <a href="02-business-requirements.html">02. Business Requirements</a>
+    <a href="03-product-requirements.html">03. Product Requirements</a>
+    <a href="04-scope-document.html">04. Scope</a>
+    <span class="nav-section">Behaviour</span>
+    <a href="05-functional-specification.html">05. Functional Specification</a>
+    <a href="13-acceptance-criteria.html">13. Acceptance Criteria</a>
+    <span class="nav-section">How</span>
+    <a href="06-technical-specification.html">06. Technical Specification</a>
+    <a href="07-software-architecture.html">07. Software Architecture</a>
+    <a href="08-uiux-requirements.html">08. UI/UX Requirements</a>
+    <a href="09-api-integration-requirements.html">09. API / Integration</a>
+    <a href="10-database-requirements.html">10. Database</a>
+    <a href="11-security-requirements.html">11. Security</a>
+    <a href="12-testing-qa-requirements.html">12. Testing and QA</a>
+    <span class="nav-section">Delivery</span>
+    <a href="14-project-plan.html">14. Project Plan</a>
+    <a href="15-statement-of-work.html">15. Statement of Work</a>
+    <a href="16-change-request-process.html">16. Change Requests</a>
+    <a href="17-deployment-plan.html">17. Deployment Plan</a>
+    <a href="18-handover-requirements.html">18. Handover</a></nav>
+</aside>
+<main class="main">
+<h1 id="01-project-brief">01 — Project Brief</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Document</strong></td>
+<td>Project Brief</td>
+</tr>
+<tr>
+<td><strong>Project</strong></td>
+<td>Roadscene Analyser <em>(working title — see OQ-01-A)</em></td>
+</tr>
+<tr>
+<td><strong>Version</strong></td>
+<td>0.1 — Draft</td>
+</tr>
+<tr>
+<td><strong>Date</strong></td>
+<td>2026-12-13</td>
+</tr>
+<tr>
+<td><strong>Owner</strong></td>
+<td>Kumbirai Shonhiwa</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Draft for review</td>
+</tr>
+<tr>
+<td><strong>Context file</strong></td>
+<td><a href="../../../.claude/context/00-product-decisions.md"><code>.claude/context/00-product-decisions.md</code></a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="changelog">Changelog</h3>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Author</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>2026-12-13</td>
+<td>K. Shonhiwa</td>
+<td>Initial draft</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-purpose">1. Purpose</h2>
+<p>This brief defines the business problem, the objective and the expected outcome for building a web application on top of the existing KITTI tracklet classification model held in this repository.</p>
+<h2 id="2-background">2. Background</h2>
+<p>The repository contains a working, measured machine-learning pipeline: a 3D ResNet-18 (Kinetics-400 pretrained) over clips of per-object image crops, fused with a geometry and motion branch, through a dilated Temporal FPN and a stacked bidirectional LSTM. It classifies a tracked object as one of <strong>Car, Van, Truck, Pedestrian or Cyclist</strong>.</p>
+<p>Measured under leave-one-video-out cross-validation across nine KITTI sequences (<code>runs/cv_temporal_fpn_bilstm.json</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pooled accuracy, n = 293</td>
+<td>0.922</td>
+</tr>
+<tr>
+<td>Macro F1, fold mean ± sd</td>
+<td>0.847 ± 0.149</td>
+</tr>
+<tr>
+<td>Majority-class baseline</td>
+<td>0.802</td>
+</tr>
+</tbody>
+</table>
+<p>The model exists only as a research pipeline driven from the command line. It has no interface, no deployment, and no way for anyone other than its author to use it.</p>
+<h2 id="3-business-problem">3. Business problem</h2>
+<p><strong>The asset is unusable by anyone who cannot run Python on a GPU.</strong> Demonstrating the work currently means sharing a repository and a set of JSON files. There is no way to show the model working on footage a reviewer, client or employer brings themselves.</p>
+<p>There is a second, harder problem underneath it, and this brief states it rather than deferring it:</p>
+<blockquote>
+<p><strong>The model classifies objects it is given. It does not find them.</strong></p>
+</blockquote>
+<p>It requires ground-truth 3D bounding boxes from KITTI annotation files, KITTI camera-to-LiDAR calibration, and tracklets already linked across frames. An uploaded video provides none of these. The gap between "we have a classifier" and "a user can upload a video" is a detector, a tracker, and a retrain of the geometry branch — not an interface.</p>
+<h2 id="4-objective">4. Objective</h2>
+<p>Deliver a web application in which an authenticated user uploads road or dashcam footage and receives it back annotated, with each detected object tracked across frames and assigned one of the five classes, together with a confidence score and a downloadable structured result.</p>
+<h3 id="supporting-objectives">Supporting objectives</h3>
+<ol>
+<li>Close the capability gap by adding detection and tracking stages, and by retraining the geometry branch on features derivable from 2D boxes.</li>
+<li>Preserve the integrity of the measured results. No figure is published that was not produced by a run recorded in <code>runs/</code>.</li>
+<li>Produce a deliverable that can be deployed, handed over and operated by someone other than its author.</li>
+</ol>
+<h2 id="5-expected-outcome">5. Expected outcome</h2>
+<table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>Measure of success</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A deployed, authenticated web application</td>
+<td>A user can register, upload a video and retrieve results without developer assistance</td>
+</tr>
+<tr>
+<td>An end-to-end inference pipeline</td>
+<td>Detection → tracking → classification runs unattended on uploaded footage</td>
+</tr>
+<tr>
+<td>A retrained model that works without LiDAR</td>
+<td>Leave-one-video-out performance on 2D pseudo-geometry measured and published against the 0.847 ± 0.149 baseline</td>
+</tr>
+<tr>
+<td>Operable by a third party</td>
+<td>Deployment, configuration and recovery documented and demonstrated</td>
+</tr>
+<tr>
+<td>Honest performance communication</td>
+<td>Confidence surfaced in the interface; known limitations stated in-product, not only in documentation</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-scope-summary">6. Scope summary</h2>
+<p><strong>In:</strong> upload and validation, detection, tracking, tracklet classification, annotated video output, structured results, user accounts with private data, deployment on a single GPU host.</p>
+<p><strong>Out:</strong> real-time or streaming inference, 3D localisation or distance estimation, classes beyond the five, object re-identification across videos, mobile applications.</p>
+<p>Full treatment in <a href="04-scope-document.html"><code>04-scope-document.md</code></a>.</p>
+<h2 id="7-principal-risks">7. Principal risks</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Risk</th>
+<th>Impact</th>
+<th>Response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td>Model does not generalise beyond KITTI road scenes</td>
+<td>High</td>
+<td>Scope product to road/dashcam footage; surface confidence; flag out-of-domain input</td>
+</tr>
+<tr>
+<td>R2</td>
+<td>2D pseudo-geometry performs materially worse than LiDAR geometry</td>
+<td>High</td>
+<td>Measure before committing; accept and publish a lower figure rather than concealing it</td>
+</tr>
+<tr>
+<td>R3</td>
+<td>Detector boxes are noisier than the ground-truth boxes used in training</td>
+<td>Medium</td>
+<td>Box-jitter augmentation during retrain; measure the gap explicitly</td>
+</tr>
+<tr>
+<td>R4</td>
+<td>Severe class imbalance — 7 Trucks and 9 Cyclists in the entire training set</td>
+<td>High</td>
+<td>Class weighting retained; set expectations in-product; treat rare-class accuracy as unproven</td>
+</tr>
+<tr>
+<td>R5</td>
+<td>Single GPU is a throughput ceiling</td>
+<td>Medium</td>
+<td>Async queue from the outset; document the scale-out path</td>
+</tr>
+<tr>
+<td>R6</td>
+<td>Unmeasured work remains — end-to-end fine-tuning was never completed</td>
+<td>Medium</td>
+<td>Resolve before the production fit, or state the limitation</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-constraints">8. Constraints</h2>
+<ul>
+<li>293 training tracklets in total; no budget assumed for new labelling</li>
+<li>Development hardware is a 6 GB RTX 3050</li>
+<li>Detector must be permissively licensed, ruling out AGPL-licensed YOLO distributions</li>
+<li>The five-class vocabulary is fixed without a retrain</li>
+</ul>
+<h2 id="9-stakeholders">9. Stakeholders</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project owner</td>
+<td>Kumbirai Shonhiwa — direction, acceptance, prioritisation</td>
+</tr>
+<tr>
+<td>Implementation</td>
+<td>Development with AI assistance, governed by <code>.claude/context/</code></td>
+</tr>
+<tr>
+<td>Reviewer / client</td>
+<td>Reviews documentation and accepts deliverables</td>
+</tr>
+</tbody>
+</table>
+<h2 id="10-open-questions">10. Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Blocks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OQ-01-A</td>
+<td>Final product name</td>
+<td>Branding, domain, UI copy</td>
+</tr>
+<tr>
+<td>OQ-01-B</td>
+<td>Maximum video duration and file size</td>
+<td>Technical Specification, Project Plan</td>
+</tr>
+<tr>
+<td>OQ-01-C</td>
+<td>Is this a portfolio and academic deliverable, or a commercial product?</td>
+<td>Statement of Work, Security scope</td>
+</tr>
+<tr>
+<td>OQ-01-D</td>
+<td>Is the annotated video required at v1, or is JSON sufficient?</td>
+<td>Scope, Project Plan</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><strong>Next:</strong> <a href="02-business-requirements.html"><code>02-business-requirements.md</code></a></p>
+<p class="generated-note">Generated from 01-project-brief.md by docs/project/build_html.py — do not edit this file. Markdown is the source of truth.</p>
+</main>
+</body>
+</html>

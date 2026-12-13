@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07 — Software Architecture Document</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0f; --paper: #f5f3ee; --rule: #c8c2b6;
+    --accent: #1a3a5c; --accent2: #b5391a; --accent3: #2d6a4f;
+    --muted: #6b6560; --highlight: #e8e2d5; --card: #fffefb;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --serif: 'Playfair Display', Georgia, serif;
+    --sans: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+      --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+      --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #ece8e1; --paper: #15161a; --rule: #3a3d44;
+    --accent: #7fa8cc; --accent2: #e0825f; --accent3: #74c69d;
+    --muted: #9a958d; --highlight: #22242a; --card: #1b1d22;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--sans);
+    font-size: 16px; line-height: 1.75; font-weight: 300;
+  }
+  .sidebar {
+    position: fixed; top: 0; left: 0; width: 250px; height: 100vh;
+    background: #16293f; color: #dde5ef; padding: 2rem 0;
+    z-index: 100; overflow-y: auto;
+  }
+  .sidebar-brand {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #7fa8cc; padding: 0 1.4rem 1.2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 1.2rem; line-height: 1.5;
+  }
+  .sidebar nav a {
+    display: block; padding: 0.38rem 1.4rem; color: #c3d2e2;
+    text-decoration: none; font-size: 0.82rem; border-left: 2px solid transparent;
+  }
+  .sidebar nav a:hover { background: rgba(255,255,255,0.07); color: #fff; }
+  .sidebar nav a.active {
+    border-left-color: #7fa8cc; background: rgba(127,168,204,0.14);
+    color: #fff; font-weight: 500;
+  }
+  .nav-section {
+    display: block; padding: 1rem 1.4rem 0.35rem; font-family: var(--mono);
+    font-size: 0.62rem; letter-spacing: 0.16em; text-transform: uppercase; color: #6f8aa6;
+  }
+  .main { margin-left: 250px; padding: 3.5rem 4rem 6rem; max-width: 62rem; }
+  .doc-meta {
+    font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem;
+  }
+  h1 {
+    font-family: var(--serif); font-size: 2.3rem; font-weight: 900;
+    line-height: 1.15; margin: 0 0 1.5rem; color: var(--ink); letter-spacing: -0.01em;
+  }
+  h2 {
+    font-family: var(--serif); font-size: 1.55rem; font-weight: 700;
+    margin: 2.5rem 0 0.9rem; color: var(--accent);
+    border-bottom: 1px solid var(--rule); padding-bottom: 0.4rem;
+  }
+  h3 { font-family: var(--serif); font-size: 1.18rem; font-weight: 700; margin: 1.8rem 0 0.6rem; color: var(--accent); }
+  h4 { font-family: var(--sans); font-size: 1rem; font-weight: 600; margin: 1.3rem 0 0.4rem; }
+  p { margin: 0 0 1rem; }
+  ul, ol { margin: 0 0 1rem 1.4rem; }
+  li { margin-bottom: 0.3rem; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  strong { font-weight: 600; }
+  code {
+    font-family: var(--mono); font-size: 0.86em; background: var(--highlight);
+    padding: 0.12em 0.36em; border-radius: 3px;
+  }
+  pre {
+    background: #10233a; color: #dde8f2; padding: 1.1rem 1.3rem; border-radius: 4px;
+    overflow-x: auto; margin: 0 0 1.2rem; font-size: 0.82rem; line-height: 1.6;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 0 0 1.4rem;
+    font-size: 0.88rem; background: var(--card);
+  }
+  th, td { border: 1px solid var(--rule); padding: 0.5rem 0.7rem; text-align: left; vertical-align: top; }
+  th { background: var(--highlight); font-weight: 600; font-family: var(--sans); }
+  blockquote {
+    border-left: 3px solid var(--accent2); background: var(--highlight);
+    padding: 0.9rem 1.2rem; margin: 0 0 1.2rem; font-style: italic;
+  }
+  blockquote p:last-child { margin-bottom: 0; }
+  hr { border: none; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+  .generated-note {
+    font-family: var(--mono); font-size: 0.68rem; color: var(--muted);
+    border-top: 1px solid var(--rule); margin-top: 3.5rem; padding-top: 1rem;
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; padding: 2rem 16px 4rem; }
+    h1 { font-size: 1.7rem; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print { .sidebar { display: none; } .main { margin-left: 0; } }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand">Roadscene Analyser<br>Project Documentation</div>
+  <nav><a href="README.html">Index</a>
+    <span class="nav-section">Why and what</span>
+    <a href="01-project-brief.html">01. Project Brief</a>
+    <a href="02-business-requirements.html">02. Business Requirements</a>
+    <a href="03-product-requirements.html">03. Product Requirements</a>
+    <a href="04-scope-document.html">04. Scope</a>
+    <span class="nav-section">Behaviour</span>
+    <a href="05-functional-specification.html">05. Functional Specification</a>
+    <a href="13-acceptance-criteria.html">13. Acceptance Criteria</a>
+    <span class="nav-section">How</span>
+    <a href="06-technical-specification.html">06. Technical Specification</a>
+    <a href="07-software-architecture.html" class="active">07. Software Architecture</a>
+    <a href="08-uiux-requirements.html">08. UI/UX Requirements</a>
+    <a href="09-api-integration-requirements.html">09. API / Integration</a>
+    <a href="10-database-requirements.html">10. Database</a>
+    <a href="11-security-requirements.html">11. Security</a>
+    <a href="12-testing-qa-requirements.html">12. Testing and QA</a>
+    <span class="nav-section">Delivery</span>
+    <a href="14-project-plan.html">14. Project Plan</a>
+    <a href="15-statement-of-work.html">15. Statement of Work</a>
+    <a href="16-change-request-process.html">16. Change Requests</a>
+    <a href="17-deployment-plan.html">17. Deployment Plan</a>
+    <a href="18-handover-requirements.html">18. Handover</a></nav>
+</aside>
+<main class="main">
+<h1 id="07-software-architecture-document">07 — Software Architecture Document</h1>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Document</strong></td>
+<td>Software Architecture Document</td>
+</tr>
+<tr>
+<td><strong>Project</strong></td>
+<td>Roadscene Analyser <em>(working title)</em></td>
+</tr>
+<tr>
+<td><strong>Version</strong></td>
+<td>0.1 — Draft</td>
+</tr>
+<tr>
+<td><strong>Date</strong></td>
+<td>2026-12-13</td>
+</tr>
+<tr>
+<td><strong>Owner</strong></td>
+<td>Kumbirai Shonhiwa</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Draft for review</td>
+</tr>
+<tr>
+<td><strong>Context files</strong></td>
+<td><a href="../../../.claude/context/03-model-serving.md"><code>03-model-serving</code></a>, <a href="../../../.claude/context/09-deployment.md"><code>09-deployment</code></a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="changelog">Changelog</h3>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Author</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>2026-12-13</td>
+<td>K. Shonhiwa</td>
+<td>Initial draft</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="1-purpose">1. Purpose</h2>
+<p>Explains how the system is structured: components, responsibilities, boundaries, data flow, and the reasoning behind the significant decisions.</p>
+<h2 id="2-architectural-drivers">2. Architectural drivers</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Driver</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AD1</td>
+<td>Inference takes minutes, not milliseconds</td>
+<td>Asynchronous job queue; the API never blocks on inference</td>
+</tr>
+<tr>
+<td>AD2</td>
+<td>One GPU is the scarce resource</td>
+<td>A single dedicated worker; everything else scales independently</td>
+</tr>
+<tr>
+<td>AD3</td>
+<td>Preprocessing must match training exactly</td>
+<td>The worker imports <code>src/</code> rather than reimplementing it</td>
+</tr>
+<tr>
+<td>AD4</td>
+<td>Uploads are large and private</td>
+<td>Direct-to-store transfer with presigned URLs; bytes never pass through the API</td>
+</tr>
+<tr>
+<td>AD5</td>
+<td>Users must only see their own data</td>
+<td>Ownership in the schema, enforced by a single shared dependency</td>
+</tr>
+<tr>
+<td>AD6</td>
+<td>A third party must be able to operate it</td>
+<td>Containerised, configuration-driven, documented</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-system-context">3. System context</h2>
+<pre><code>┌──────────┐        HTTPS        ┌─────────────────────────────┐
+│ Browser  │ ──────────────────▶ │  web (nginx + React build)  │
+└──────────┘                     └──────────────┬──────────────┘
+     │                                          │ /api proxy
+     │ presigned PUT / GET                      ▼
+     │                            ┌─────────────────────────────┐
+     │                            │  api (FastAPI)              │
+     │                            └───┬──────────┬──────────┬───┘
+     │                                │          │          │
+     ▼                                ▼          ▼          ▼
+┌──────────────┐              ┌────────────┐ ┌───────┐ ┌─────────┐
+│ object store │◀─────────────│  postgres  │ │ redis │ │ (store) │
+│  (S3/MinIO)  │              └────────────┘ └───┬───┘ └─────────┘
+└──────▲───────┘                                 │
+       │                                         ▼
+       │                         ┌─────────────────────────────┐
+       └─────────────────────────│  worker (GPU, Celery)       │
+         read source /           │   detector + tracker +      │
+         write annotated         │   src/ classifier           │
+                                 └─────────────────────────────┘
+</code></pre>
+<h2 id="4-components">4. Components</h2>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Responsibility</th>
+<th>Not responsible for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>web</strong></td>
+<td>Serve the React build; reverse-proxy <code>/api</code></td>
+<td>Any business logic</td>
+</tr>
+<tr>
+<td><strong>api</strong></td>
+<td>Auth, job lifecycle, presigned URLs, result reads, validation of declared metadata</td>
+<td>Video bytes, inference, decoding</td>
+</tr>
+<tr>
+<td><strong>worker</strong></td>
+<td>Probe, decode, detect, track, crop, classify, annotate, persist</td>
+<td>Serving HTTP</td>
+</tr>
+<tr>
+<td><strong>postgres</strong></td>
+<td>Users, jobs, tracks, boxes</td>
+<td>Binary content</td>
+</tr>
+<tr>
+<td><strong>redis</strong></td>
+<td>Celery broker and result backend</td>
+<td>Durable state</td>
+</tr>
+<tr>
+<td><strong>object store</strong></td>
+<td>Source video, annotated output, results JSON, model checkpoints</td>
+<td>Access control beyond presigned URLs</td>
+</tr>
+<tr>
+<td><strong>migrate</strong></td>
+<td>One-shot Alembic runner</td>
+<td>Running alongside the app</td>
+</tr>
+</tbody>
+</table>
+<h3 id="41-the-api-worker-split-is-the-load-bearing-boundary">4.1 The api / worker split is the load-bearing boundary</h3>
+<p>The API is stateless, fast and horizontally scalable. The worker is stateful in its GPU residency, slow, and singular. Keeping them separate means a queue of twenty videos cannot make the application unreachable — the worst outcome is that results take longer.</p>
+<h2 id="5-backend-module-structure">5. Backend module structure</h2>
+<pre><code>app/
+  main.py                 FastAPI application assembly
+  config.py               Pydantic settings, validated at startup
+  deps.py                 shared dependencies — current_user, owned_job
+  api/v1/
+    auth.py  jobs.py  results.py  health.py
+  domain/
+    models.py             SQLAlchemy models
+    schemas.py            Pydantic request/response models
+    enums.py              JobStatus, Stage, ErrorCode
+  services/
+    storage.py            presigned URLs, object lifecycle
+    jobs.py               lifecycle transitions
+    users.py              registration, authentication
+  worker/
+    celery_app.py
+    tasks.py              the orchestrating task
+    pipeline/
+      probe.py  decode.py  detect.py  track.py
+      features.py         2D pseudo-geometry
+      classify.py         loads src/ model
+      annotate.py
+  db/
+    session.py
+    migrations/           Alembic
+</code></pre>
+<p><code>src/</code> stays exactly where it is and is imported by <code>app/worker/pipeline/classify.py</code>. It is not copied, vendored or reimplemented.</p>
+<h2 id="6-data-flow-one-job">6. Data flow — one job</h2>
+<ol>
+<li><code>POST /jobs</code> — api writes a <code>created</code> job, returns a presigned PUT</li>
+<li>Browser uploads directly to the object store</li>
+<li><code>POST /jobs/{id}/complete</code> — api verifies the object, sets <code>queued</code>, enqueues the Celery task</li>
+<li>Worker claims the task, sets <code>processing</code></li>
+<li><strong>probe</strong> — <code>ffprobe</code>; mismatch fails the job before any GPU work</li>
+<li><strong>decode</strong> — frames to scratch at 10 fps</li>
+<li><strong>detect</strong> — batched Faster R-CNN; filter to six COCO types; merge person/bicycle</li>
+<li><strong>track</strong> — IoU + Kalman; stable ids; drop tracks below the minimum length</li>
+<li><strong>features</strong> — crop 112×112 with 15% margin; derive 17 pseudo-geometry channels; window to 32 with masking</li>
+<li><strong>classify</strong> — batched model inference; average across windows per track</li>
+<li><strong>annotate</strong> — draw boxes and labels; re-encode; upload</li>
+<li><strong>persist</strong> — write job, tracks and boxes; upload results JSON; set <code>completed</code></li>
+<li><strong>cleanup</strong> — remove the scratch directory</li>
+</ol>
+<p>Each stage updates <code>stage</code> and <code>progress</code> so the client sees real movement.</p>
+<h2 id="7-key-decisions-and-their-alternatives">7. Key decisions and their alternatives</h2>
+<h3 id="ad-1-asynchronous-queue-rather-than-synchronous-api">AD-1 — Asynchronous queue rather than synchronous API</h3>
+<p><strong>Chosen</strong> because inference takes minutes. A synchronous endpoint would hold connections, time out behind proxies, and make the service unavailable under trivial load. <strong>Cost:</strong> polling, job state, more moving parts.</p>
+<h3 id="ad-2-worker-imports-src-rather-than-a-separate-model-server">AD-2 — Worker imports <code>src/</code> rather than a separate model server</h3>
+<p><strong>Chosen</strong> because preprocessing parity is the dominant correctness risk. A separate server (Triton, TorchServe) adds an export step and a second implementation of cropping and normalisation that can drift from training. <strong>Cost:</strong> the worker image carries the full PyTorch stack; model and application scale together.</p>
+<h3 id="ad-3-direct-to-store-upload">AD-3 — Direct-to-store upload</h3>
+<p><strong>Chosen</strong> so the API never buffers large files. <strong>Cost:</strong> presigned URL complexity and a two-step upload flow.</p>
+<h3 id="ad-4-polling-rather-than-websockets">AD-4 — Polling rather than websockets</h3>
+<p><strong>Chosen</strong> because jobs run for minutes and polling survives reconnects without server-side session state. <strong>Cost:</strong> slightly higher request volume.</p>
+<h3 id="ad-5-relational-track_boxes">AD-5 — Relational <code>track_boxes</code></h3>
+<p><strong>Chosen</strong> for queryability during development. ~4,500 rows per job is manageable. <strong>Cost:</strong> row volume; revisit as JSONB if it hurts.</p>
+<h3 id="ad-6-faster-r-cnn-over-yolo">AD-6 — Faster R-CNN over YOLO</h3>
+<p><strong>Chosen</strong> on licensing. See <a href="06-technical-specification.html"><code>06-technical-specification.md</code></a> §3.7.</p>
+<h2 id="8-cross-cutting-concerns">8. Cross-cutting concerns</h2>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Approach</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Configuration</td>
+<td>Environment variables, validated at startup; no silent defaults for credentials</td>
+</tr>
+<tr>
+<td>Logging</td>
+<td>Structured JSON to stdout, request id, user id where authenticated; never secrets or user content</td>
+</tr>
+<tr>
+<td>Errors</td>
+<td>RFC 7807 problem details with stable codes; internal detail logged, not returned</td>
+</tr>
+<tr>
+<td>Auth</td>
+<td>Short-lived access token plus rotating refresh token; <code>owned_job</code> dependency enforces ownership everywhere</td>
+</tr>
+<tr>
+<td>Migrations</td>
+<td>Alembic, run as a deployment step, never on application start</td>
+</tr>
+<tr>
+<td>Model versioning</td>
+<td>Checkpoints in the object store, SHA-256 verified; version recorded on every result</td>
+</tr>
+</tbody>
+</table>
+<h2 id="9-scalability-path-documented-not-built">9. Scalability path — documented, not built</h2>
+<table>
+<thead>
+<tr>
+<th>Bottleneck</th>
+<th>Response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPU throughput</td>
+<td>Additional worker processes on additional GPUs; the queue already supports it</td>
+</tr>
+<tr>
+<td>API load</td>
+<td>More <code>api</code> replicas behind the proxy; it is stateless</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>Connection pooling, then read replicas</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>Already S3-compatible; swap endpoint for managed storage</td>
+</tr>
+<tr>
+<td>Orchestration</td>
+<td>Compose → Kubernetes if autoscaling is ever required</td>
+</tr>
+</tbody>
+</table>
+<p>No part of this is implemented at v1. It is recorded so the single-host choice is visibly deliberate.</p>
+<h2 id="10-known-architectural-risks">10. Known architectural risks</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Risk</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARI1</td>
+<td>Single worker is a single point of failure for processing</td>
+<td>Jobs persist in the queue; acknowledge late so a crash requeues rather than loses</td>
+</tr>
+<tr>
+<td>ARI2</td>
+<td>Preprocessing drift between training and inference</td>
+<td>AC-5.3 parity test; shared constants imported from <code>src/</code></td>
+</tr>
+<tr>
+<td>ARI3</td>
+<td>Both models must fit 6 GB in dev</td>
+<td>Measure; load sequentially if necessary</td>
+</tr>
+<tr>
+<td>ARI4</td>
+<td>Scratch disk exhaustion from decoded frames</td>
+<td>Frame cap enforced pre-decode; cleanup on every terminal state</td>
+</tr>
+<tr>
+<td>ARI5</td>
+<td>Long-running tasks lost on deploy</td>
+<td>Drain the worker before recreating it</td>
+</tr>
+</tbody>
+</table>
+<h2 id="11-open-questions">11. Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OQ-07-A</td>
+<td>Whether <code>track_boxes</code> stays relational</td>
+</tr>
+<tr>
+<td>OQ-07-B</td>
+<td>Whether the API needs more than one replica at v1</td>
+</tr>
+<tr>
+<td>OQ-07-C</td>
+<td>Where model checkpoints live before an object store exists in development</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><strong>Previous:</strong> <a href="06-technical-specification.html"><code>06-technical-specification.md</code></a> · <strong>Next:</strong> <a href="08-uiux-requirements.html"><code>08-uiux-requirements.md</code></a></p>
+<p class="generated-note">Generated from 07-software-architecture.md by docs/project/build_html.py — do not edit this file. Markdown is the source of truth.</p>
+</main>
+</body>
+</html>
