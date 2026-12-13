@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>3D Multi-Modal Tracklet Pipeline — Technical Report</title>
+<title>3D ResNet Tracklet Classification — Technical Report</title>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -534,7 +534,7 @@
 
 <!-- SIDEBAR -->
 <aside class="sidebar">
-  <div class="sidebar-brand">3D Multi-Modal<br>Tracklet Pipeline<br>Technical Report</div>
+  <div class="sidebar-brand">3D ResNet<br>Temporal FPN + BiLSTM<br>Technical Report</div>
   <nav>
     <span class="nav-section">Sections</span>
     <a href="#introduction">1. Introduction</a>
@@ -543,15 +543,18 @@
     <a href="#results">4. Results &amp; Discussion</a>
     <a href="#conclusion">5. Conclusion &amp; Future Work</a>
     <a href="#references">References</a>
-    <span class="nav-section">Architecture</span>
-    <a href="#methodology">3.1 Dataset &amp; DataLoaders</a>
+    <span class="nav-section">Methodology</span>
+    <a href="#methodology">3.1 Data &amp; Protocol</a>
     <a href="#methodology">3.2 Architecture Summary</a>
-    <a href="#methodology">3.3 Temporal FPN Block</a>
-    <a href="#methodology">3.4 Design Rationale</a>
-    <span class="nav-section">Key Components</span>
-    <a href="#methodology">Conv1D Prefix</a>
-    <a href="#methodology">FPN P3/P4/P5</a>
-    <a href="#methodology">Bi-LSTM ×2</a>
+    <a href="#methodology">3.3 Design Rationale</a>
+    <a href="#methodology">3.4 Training Configuration</a>
+    <a href="#methodology">3.5 Evaluation Protocol</a>
+    <span class="nav-section">Results</span>
+    <a href="#results">4.1 Per-Class Performance</a>
+    <a href="#results">4.2 Confusion Matrix</a>
+    <a href="#results">4.3 Per-Fold Results</a>
+    <a href="#results">4.4 Head Ablation</a>
+    <a href="#results">4.5 Discussion</a>
   </nav>
 </aside>
 
@@ -560,17 +563,16 @@
 
   <!-- HERO -->
   <header class="hero">
-    <div class="hero-meta">Technical Report · Computer Vision &amp; Deep Learning · 2025</div>
-    <h1>3D Multi-Modal Tracklet Classification with <em>Temporal FPN–Fusion</em> on KITTI</h1>
-    <p class="hero-sub">An end-to-end pipeline fusing LiDAR spatial geometry and camera visual features through a multi-scale Temporal FPN and Bidirectional LSTM for object classification in autonomous driving scenarios.</p>
+    <div class="hero-meta">Technical Report · Computer Vision &amp; Deep Learning · Revised December 2026</div>
+    <h1>3D ResNet Tracklet Classification with <em>Temporal FPN</em> and Stacked BiLSTM on KITTI</h1>
+    <p class="hero-sub">A multi-modal pipeline that classifies KITTI raw tracklets from clips of per-object image crops and the LiDAR box pose, fusing a Kinetics-400 3D ResNet-18 visual branch with a geometry and motion branch through a dilated Temporal FPN and a padding-aware stacked BiLSTM. Every figure reported here is measured, under leave-one-video-out cross-validation.</p>
     <div class="badges">
-      <span class="badge badge-blue">PyTorch · TensorFlow</span>
-      <span class="badge badge-blue">torch.utils.data · DataLoader</span>
-      <span class="badge badge-blue">Faster R-CNN ResNet-50 FPN</span>
-      <span class="badge badge-red">Temporal FPN (P3/P4/P5)</span>
-      <span class="badge badge-red">Bi-LSTM Temporal Model</span>
-      <span class="badge badge-green">KITTI Dataset</span>
-      <span class="badge badge-green">mAP Evaluation</span>
+      <span class="badge badge-blue">PyTorch 2.7.1 · CUDA 11.8</span>
+      <span class="badge badge-blue">r3d_18 · Kinetics-400</span>
+      <span class="badge badge-red">Temporal FPN (dil. 1 / 2 / 4)</span>
+      <span class="badge badge-red">Packed BiLSTM 128 &rarr; 64</span>
+      <span class="badge badge-green">KITTI raw · 293 tracklets</span>
+      <span class="badge badge-green">Leave-one-video-out CV</span>
     </div>
   </header>
 
@@ -579,19 +581,24 @@
     <div class="section-label">Section 01</div>
     <h2>Introduction</h2>
 
-    <p>Autonomous driving is among the most demanding applications in modern artificial intelligence, requiring vehicles to perceive and interpret complex, dynamic environments in real time. A critical sub-task within this domain is <strong>object classification</strong> — the ability to correctly identify surrounding road users (cars, pedestrians, cyclists, trucks, and vans) from raw sensor data so that downstream planning and control modules can respond safely and appropriately.</p>
-
-    <p>Modern autonomous driving platforms are typically equipped with two complementary sensor modalities: <strong>LiDAR (Light Detection and Ranging)</strong>, which provides precise three-dimensional spatial measurements via point clouds, and <strong>RGB cameras</strong>, which capture rich texture, colour, and semantic information. Each modality has well-documented strengths and weaknesses: LiDAR excels in depth accuracy and geometric fidelity but lacks colour and appearance cues, while cameras offer dense visual context but struggle with accurate 3D localisation and are sensitive to lighting conditions (Geiger et al., 2013). Fusing these two complementary sources is therefore a natural and well-motivated research direction.</p>
-
-    <p>This project implements and evaluates a <strong>multi-modal classification pipeline</strong> based on the KITTI raw dataset (Geiger et al., 2012). The KITTI benchmark provides richly annotated driving sequences that include synchronised camera imagery and Velodyne LiDAR scans, together with ground-truth object annotations in the form of three-dimensional XML tracklets — temporally linked bounding boxes that follow each object across multiple frames. This temporal structure makes KITTI particularly suitable for sequence-based modelling approaches.</p>
-
-    <p>The pipeline presented here is motivated by three core observations. First, object identity in a driving scene is not instantaneous — a vehicle's size, shape, and motion pattern over time provides far more discriminative information than a single frame. Second, projecting 3D LiDAR geometry into 2D image space allows spatial and visual features to be spatially aligned and concatenated without requiring complex geometric transformations during inference. Third, bidirectional recurrent architectures can exploit both past and future frame context simultaneously, which is appropriate when processing fixed-length tracklet sequences offline. A newly introduced <strong>Temporal Feature Pyramid Network (FPN)</strong> block, inserted between the Conv1D prefix and the Bi-LSTM layers, adds multi-scale temporal context via dilated P3/P4/P5 pyramid levels with top-down lateral connections — directly mirroring the design rationale of Faster R-CNN's FPN in the temporal domain.</p>
-
-    <div class="pullquote">
-      "The challenge is not merely to see objects, but to understand them across time — combining the geometric precision of LiDAR with the semantic richness of camera imagery."
+    <div class="discussion-box" style="border-left-color: var(--accent2); background: #fdf4f1;">
+      <h4>Revision note</h4>
+      <p>This revision replaces the previous one in full. That version described a TensorFlow/Keras head over a 2D Faster R-CNN feature extractor, and its Results section stated in its own words that the metrics were &ldquo;illustrative of the expected performance profile of this architecture class&rdquo; &mdash; they had not been measured. The pipeline has since been rebuilt in PyTorch around an actual 3D ResNet, and every number in Section 4 is read from a run stored in <code>runs/</code>. The defect-by-defect account of what changed and why is in <code>docs/TEARDOWN.html</code>.</p>
     </div>
 
-    <p>The scope of this project encompasses five object classes relevant to road safety: <strong>Car, Van, Truck, Pedestrian, and Cyclist</strong>. Each tracklet is normalised to a fixed window of 32 frames. Per-frame features from both modalities are concatenated and passed through a Conv1D + BatchNorm prefix, a <strong>Temporal FPN block</strong> (P3/P4/P5 dilation pyramid with top-down merge), and a stacked Bidirectional LSTM temporal classifier. Evaluation is conducted using standard metrics including mean Average Precision (mAP), per-class classification reports, and confusion matrix analysis.</p>
+    <p>Autonomous driving is among the most demanding applications in modern artificial intelligence, requiring vehicles to perceive and interpret complex, dynamic environments in real time. A critical sub-task within this domain is <strong>object classification</strong> &mdash; correctly identifying surrounding road users (cars, vans, trucks, pedestrians and cyclists) from raw sensor data so that downstream planning and control modules can respond appropriately.</p>
+
+    <p>Modern platforms carry two complementary sensor modalities: <strong>LiDAR</strong>, which provides precise three-dimensional spatial measurement, and <strong>RGB cameras</strong>, which capture texture, colour and semantic context. LiDAR excels at depth and geometric fidelity but lacks appearance cues; cameras offer dense visual context but struggle with 3D localisation and are sensitive to lighting (Geiger et al., 2013). Fusing them is a well-motivated direction, and the KITTI raw dataset (Geiger et al., 2012) supplies both streams in synchronisation, together with ground-truth <strong>XML tracklets</strong> &mdash; temporally linked 3D bounding boxes that follow each object across frames.</p>
+
+    <p>The task addressed here is deliberately narrower than detection: given a ground-truth tracklet, classify it into one of five categories. That framing isolates the question the architecture is designed to answer &mdash; <em>how much does temporal structure contribute to recognising what an object is?</em> &mdash; without entangling it with proposal quality or localisation error.</p>
+
+    <p>Three observations motivate the design. First, object identity is not instantaneous: size, shape and motion pattern over time are more discriminative than any single frame, so the visual backbone is a <strong>3D convolutional network</strong> whose kernels span time as well as space, rather than a 2D detector applied frame by frame. Second, projecting the annotated 3D box into image space lets the visual branch see <em>the object</em> rather than the whole scene &mdash; each frame contributes a crop around that object's projected box, not a global frame descriptor. Third, a bidirectional recurrent head can exploit past and future context simultaneously, which is legitimate here because classification is performed offline over a complete tracklet window. A <strong>Temporal Feature Pyramid Network</strong> block between the convolutional prefix and the recurrent layers adds multi-scale temporal context through dilated P3/P4/P5 branches with a top-down lateral pathway, transposing the construction of Lin et al. (2017) from the spatial axes onto the time axis.</p>
+
+    <div class="pullquote">
+      "The challenge is not merely to see objects, but to understand them across time &mdash; and, on a dataset of 293 tracklets, to be equally careful about what the measurements can and cannot support."
+    </div>
+
+    <p>The dataset is small and severely imbalanced: nine sequences, 293 tracklets, of which 235 are Cars and only 7 are Trucks. A classifier that always answers &ldquo;Car&rdquo; scores 80.2% accuracy. That single fact shapes the evaluation protocol set out in Section 3.5 &mdash; inverse-frequency class weighting during training, <strong>leave-one-video-out cross-validation</strong> as the headline protocol rather than a single held-out video, average precision reported as <em>not measurable</em> rather than zero where a fold contains no positive example of a class, and explicit standard deviations so that differences smaller than the noise floor are visible as such.</p>
   </section>
 
   <!-- 2. LITERATURE REVIEW -->
@@ -599,19 +606,19 @@
     <div class="section-label">Section 02</div>
     <h2>Literature Review</h2>
 
-    <p>The task of 3D object detection and classification in autonomous driving has evolved rapidly over the past decade, driven by increasingly capable neural architectures and larger, more richly annotated datasets. The following review surveys the most relevant prior work across four thematic areas.</p>
+    <p>The following review surveys prior work across four themes that bear directly on the design decisions taken in Section 3.</p>
 
     <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">2.1 The KITTI Benchmark Dataset</h3>
-    <p>The KITTI Vision Benchmark Suite (Geiger et al., 2012; Geiger et al., 2013) remains the most widely adopted benchmark for evaluating autonomous driving perception systems. Recorded in and around Karlsruhe, Germany, it provides over 200,000 three-dimensional object annotations across diverse urban, suburban, and rural environments. The dataset comprises synchronised stereo camera imagery, Velodyne HDL-64 LiDAR scans, and high-precision GPS/IMU data. Crucially for this project, ground-truth annotations are provided as XML tracklets — persistent object identities linked across sequential frames — enabling temporally-aware classification rather than per-frame detection alone.</p>
+    <p>The KITTI Vision Benchmark Suite (Geiger et al., 2012; Geiger et al., 2013) remains the most widely adopted benchmark for autonomous driving perception. Recorded in and around Karlsruhe, it provides synchronised stereo imagery, Velodyne HDL-64 LiDAR scans and high-precision GPS/IMU data, with over 200,000 three-dimensional object annotations across urban, suburban and rural scenes. Crucially for this project, the raw sequences are annotated as XML tracklets &mdash; persistent object identities linked across sequential frames &mdash; which is what makes temporally aware classification possible at all. The nine sequences used here are a small subset of the full benchmark, and the sample-size consequences of that are treated as a first-class concern throughout this report rather than a footnote.</p>
 
-    <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">2.2 Camera–LiDAR Fusion for 3D Detection</h3>
-    <p>A substantial body of work has explored how best to combine camera and LiDAR data. Early approaches such as MV3D (Chen et al., 2017) projected LiDAR point clouds into a bird's-eye view (BEV) pseudo-image and fused them with front-view camera features via a region-proposal-based pipeline. Feature-level fusion methods (CLOCs, Wang et al., 2020) improved upon this by aggregating semantic camera features with point-cloud representations in a shared voxel space, avoiding information loss from hard spatial alignment. More recently, transformer-based methods such as 3D Dual-Fusion (Kim et al., 2022) employ deformable cross-attention to model interactions between camera-view and 3D voxel-domain representations, demonstrating state-of-the-art performance on both KITTI and nuScenes. CL-FusionBEV (Liang et al., 2024) further advances this line of work by learning an implicit view transformation from camera perspective to BEV space, using ResNet-101 as the image backbone and VoxelNet for point cloud feature learning. The approach adopted in this project follows the earlier feature-concatenation paradigm, which, while less sophisticated than attention-based fusion, is computationally tractable and interpretable.</p>
+    <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">2.2 Camera&ndash;LiDAR Fusion</h3>
+    <p>A substantial body of work addresses how best to combine the two modalities. MV3D (Chen et al., 2017) projected point clouds into a bird's-eye-view pseudo-image and fused them with front-view camera features in a region-proposal pipeline. CLOCs (Pang et al., 2021) performed late fusion over candidate sets produced by independent 2D and 3D detectors, avoiding the information loss of hard spatial alignment. More recent transformer-based methods such as 3D Dual-Fusion (Kim et al., 2022) use deformable cross-attention between camera-view and voxel-domain representations, and CL-FusionBEV (Liang et al., 2024) learns an implicit perspective-to-BEV transformation. The approach taken here is the simpler feature-concatenation paradigm: the LiDAR box pose and its derived motion channels are encoded in one branch, the object's visual appearance over time in another, and the two are concatenated along the channel axis at every timestep. This is less expressive than cross-attention, but it is interpretable, cheap, and &mdash; at 293 examples &mdash; far less likely to overfit.</p>
 
-    <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">2.3 Visual Feature Extraction with Pre-trained Detectors</h3>
-    <p>Feature Pyramid Networks (Lin et al., 2017) introduced a top-down architecture with lateral connections that builds high-level semantic feature maps at multiple scales with only marginal computational overhead. FPN integrated into a Faster R-CNN framework established state-of-the-art performance on COCO detection at the time of publication, achieving around 6 FPS on a GPU. The pre-trained Faster R-CNN ResNet-50 FPN backbone used in this project leverages this multi-scale feature hierarchy, extracting a 1024-dimensional feature vector per frame that encodes both low-level texture and high-level semantic information. Transfer learning via pre-trained weights avoids the need for labelled KITTI images during the vision branch training phase.</p>
+    <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">2.3 Spatiotemporal Convolutional Backbones</h3>
+    <p>Applying a 2D image network independently to each frame discards motion by construction: whatever temporal reasoning the system performs must then happen entirely downstream of the backbone. Three-dimensional convolutional networks instead convolve across space <em>and</em> time, so motion is represented inside the feature extractor itself. Tran et al. (2018) studied this design space systematically and showed that 3D residual architectures &mdash; including the <code>r3d_18</code> variant used here &mdash; substantially outperform frame-wise 2D baselines on action recognition, while Hara et al. (2018) demonstrated that 3D ResNets pretrained on Kinetics (Kay et al., 2017) transfer effectively to much smaller video datasets, which is precisely the regime of this project. The backbone adopted here is <code>torchvision</code>'s <code>r3d_18</code> with Kinetics-400 weights, a 3D adaptation of the residual network of He et al. (2016). Feature Pyramid Networks (Lin et al., 2017) contribute the second architectural idea: a top-down pathway with lateral connections that builds semantically strong representations at several scales for marginal additional cost. That construction is applied in this work to the temporal axis rather than the spatial ones.</p>
 
-    <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">2.4 Temporal Sequence Modelling with LSTMs</h3>
-    <p>Recurrent neural networks, and Long Short-Term Memory (LSTM) networks in particular, have been extensively applied to temporal modelling in autonomous driving. Huang et al. proposed a multi-frame 3D object detection framework based on sparse LSTM, propagating hidden and memory features from previous frames to inform current-frame predictions. Bidirectional LSTM architectures (Schuster and Paliwal, 1997) extend this concept by processing sequences in both temporal directions simultaneously, enabling each time step's representation to incorporate both its history and its future context — a property well suited to offline classification of fixed-length tracklet windows. Prior work on Bi-LSTM for driving scene understanding (Zhang et al., 2023) and behaviour recognition (Deo and Trivedi, 2018) confirms the architecture's effectiveness at capturing multi-scale temporal dependencies in trajectory and sensor data.</p>
+    <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">2.4 Temporal Sequence Modelling</h3>
+    <p>Recurrent networks, and LSTMs in particular, remain a standard choice for modelling sequences of per-frame descriptors in driving contexts. Bidirectional LSTMs (Schuster and Paliwal, 1997) process a sequence in both directions so that each timestep's representation carries both its history and its future &mdash; appropriate for offline classification of a complete tracklet window, though not for streaming inference. Prior work combining multi-scale convolution with Bi-LSTM for driving-behaviour recognition (Zhang et al., 2023) and on trajectory-based manoeuvre prediction (Deo and Trivedi, 2018) supports the pairing of convolutional temporal filtering with recurrence used here. Attention-based video models such as TimeSformer (Bertasius et al., 2021) offer an alternative to recurrence altogether, but their data requirements place them well outside what this dataset can support.</p>
   </section>
 
   <!-- 3. METHODOLOGY -->
@@ -619,101 +626,89 @@
     <div class="section-label">Section 03</div>
     <h2>Methodology</h2>
 
-    <p>The pipeline is structured as a sequence of five well-defined processing stages. Each stage is motivated by specific properties of the KITTI data format and the classification task requirements.</p>
+    <p>The pipeline is implemented as a Python package under <code>src/</code>, with the notebooks in <code>notebooks/</code> acting as thin drivers over it. Processing proceeds in six stages, each motivated by a specific property of the KITTI raw format or of the classification task.</p>
 
     <div class="pipeline">
       <div class="pipe-step">
         <div class="pipe-num">01</div>
         <div class="pipe-content">
-          <h4>Tracklet Preprocessing &amp; Dataset Splitting</h4>
-          <p>Raw XML tracklet files are parsed to extract per-frame pose information (tx, ty, tz, rx, ry, rz, width, height, length) for each annotated object. These nine geometric features form the spatial branch input. Sequences are padded or truncated to a fixed window of 32 frames, ensuring uniform tensor dimensions across all training examples. Class labels are mapped to integer indices via a deterministic class map (integer labels, not one-hot).</p>
-          <p>The five video sequences are partitioned as follows: <strong>Videos 9 &amp; 10 → train</strong> (2 sequences), <strong>Videos 11 &amp; 12 → val</strong> (2 sequences), <strong>Video 13 → test</strong> (1 sequence, held-out). Each split is wrapped in a <code>torch.utils.data.Dataset</code> subclass (<code>KITTIDataset</code>) exposing a standard <code>__getitem__</code> interface that returns <code>(torch.FloatTensor, torch.LongTensor)</code> pairs, enabling direct use with PyTorch <code>DataLoader</code>.</p>
+          <h4>Tracklet Parsing</h4>
+          <p><code>src/dataset.py</code> parses each sequence's <code>Video.xml</code>, iterating <code>tracklets/item</code> and extracting the per-frame pose (<code>tx, ty, tz, rx, ry, rz</code>) together with the per-object dimensions (<code>w, h, l</code>) that KITTI stores once per tracklet rather than per pose. The <code>first_frame</code> element is honoured, so a tracklet beginning at frame 8 is paired with image <code>0000000008.png</code> at sequence index 0. Objects whose <code>objectType</code> falls outside the five-class map are discarded. Nine sequences yield <strong>293 tracklets over 12,489 tracklet-frames</strong>.</p>
         </div>
       </div>
       <div class="pipe-step">
         <div class="pipe-num">02</div>
         <div class="pipe-content">
-          <h4>Calibration Engine</h4>
-          <p>The KITTI calibration files (<code>calib_cam_to_cam.txt</code> and <code>calib_velo_to_cam.txt</code>) are parsed to construct the full projection matrix P = P₂ × R_rect × T_velo→cam. This 3×4 matrix maps homogeneous 3D LiDAR coordinates (x, y, z, 1) directly to 2D pixel coordinates (u, v), enabling spatial alignment between the LiDAR and camera branches without requiring re-projection at inference time.</p>
+          <h4>Calibration and 3D&rarr;2D Projection</h4>
+          <p><code>src/calibration.py</code> parses <code>calib_cam_to_cam.txt</code> and <code>calib_velo_to_cam.txt</code> and composes the projection matrix <strong>P = P_rect_02 &middot; R_rect_00 &middot; T_velo&rarr;cam</strong>, mapping homogeneous LiDAR coordinates to image pixels. Each annotated box is expanded to its eight corners in the object frame &mdash; length along x, width along y, height along z, with the vertical origin at the box base &mdash; rotated by the yaw <code>rz</code>, translated, and projected. Corners with non-positive camera-frame depth are masked out rather than projected to a meaningless pixel, and a box is rejected if no corner survives.</p>
         </div>
       </div>
       <div class="pipe-step">
         <div class="pipe-num">03</div>
         <div class="pipe-content">
-          <h4>Vision Feature Extraction</h4>
-          <p>For each frame in a tracklet sequence, the corresponding camera image is located and cropped around the projected 2D position. The pre-trained Faster R-CNN ResNet-50 FPN backbone (Lin et al., 2017) is loaded in frozen evaluation mode and used as a feature extractor. The first FPN level output ('0') is spatially average-pooled to yield a 256-dimensional descriptor (effective 1024-d after concatenation across scales). No fine-tuning is performed, relying instead on ImageNet and COCO-pretrained representations.</p>
+          <h4>Object Crop Cache</h4>
+          <p>The projected box is padded by a 15% context margin, clipped to the image, and rejected if either side falls below 4 pixels. The enclosed region is resized to <strong>112&times;112</strong>, matching the resolution <code>r3d_18</code> was trained at, and written to a per-tracklet <code>.npz</code> alongside a boolean <code>valid</code> flag per frame. Images are decoded once per frame and shared across every tracklet visible in it, so the build costs one pass over the image set (roughly 100&nbsp;s for all nine sequences). Of 12,489 tracklet-frames, <strong>12,388 (99.2%) yield a usable crop</strong>; 98 boxes are unusable and 3 frames reference a missing image.</p>
         </div>
       </div>
       <div class="pipe-step">
         <div class="pipe-num">04</div>
         <div class="pipe-content">
-          <h4>Feature Fusion &amp; Sequence Construction</h4>
-          <p>The 9-dimensional geometric feature vector and the visual descriptor are concatenated along the feature axis at each time step, producing a (32 × 1033)-dimensional tensor per tracklet. This late-fusion approach avoids the complexity of cross-attention alignment while still allowing both modalities to inform every time step of the sequence model.</p>
+          <h4>Visual Branch &mdash; 3D ResNet-18</h4>
+          <p>A clip of <strong>32&times;112&times;112&times;3</strong> crops is normalised with the Kinetics statistics and passed through <code>torchvision.models.video.r3d_18</code> (Kinetics-400 weights) truncated after <code>layer4</code>. Because <code>r3d_18</code> applies temporal stride 2 in layers 2&ndash;4, a 32-frame clip emerges with only 4 timesteps; the result is average-pooled over the two spatial axes and then linearly interpolated back to 32 steps. This matters for correctness of the claim made in stage 06: at 4 timesteps, dilations of 1/2/4 would not correspond to 3-, 5- and 9-frame receptive fields. A 1&times;1 Conv1d with BatchNorm projects the 512 backbone channels to <strong>128</strong>.</p>
         </div>
       </div>
       <div class="pipe-step">
         <div class="pipe-num">05</div>
         <div class="pipe-content">
-          <h4>Temporal FPN — Multi-Scale Feature Pyramid</h4>
-          <p>A <strong>Temporal FPN block</strong> (<code>TemporalFPNBlock</code>) is inserted immediately after the Conv1D + BatchNorm prefix. Three parallel <code>Conv1D</code> branches with dilation rates 1, 2, and 4 produce pyramid levels P3, P4, and P5 — capturing fine (3-frame), medium (5-frame), and coarse (9-frame) temporal receptive fields respectively, all at the same sequence length. A top-down lateral-add pathway (P5 → P4 → P3) propagates coarse context back into fine representations, followed by a 1×1 output projection and BatchNorm. This mirrors the Faster R-CNN FPN top-down pathway precisely, adapted for 1-D temporal sequences.</p>
+          <h4>Geometry Branch and Fusion</h4>
+          <p>The nine pose and dimension values are extended with eight derived motion channels &mdash; velocity (first difference of translation), speed, acceleration and acceleration magnitude &mdash; giving <strong>17 channels per frame</strong>. Translation deltas separate a walking pedestrian from a moving car far more sharply than absolute position, and cost nothing to compute. The sequence is standardised using means and standard deviations computed over <em>training</em> tracklets only, then encoded by a 3-tap Conv1d with BatchNorm to <strong>64</strong> channels. The two branches concatenate to <strong>192</strong> channels, and padded timesteps are zeroed on both.</p>
         </div>
       </div>
       <div class="pipe-step">
         <div class="pipe-num">06</div>
         <div class="pipe-content">
-          <h4>Bi-LSTM Temporal Classifier</h4>
-          <p>The FPN-enhanced sequence is passed through two stacked Bidirectional LSTM layers (128 and 64 units respectively). A Dense(128) + Dropout(0.5) head produces final logits, and a softmax activation yields class probabilities. The model is trained with Adam optimiser and <strong>sparse categorical cross-entropy loss</strong> (integer class indices, not one-hot vectors), with early stopping and learning rate reduction on plateau callbacks. Switching from a <code>Sequential</code> to the Keras Functional API accommodates the branching structure introduced by <code>TemporalFPNBlock</code>.</p>
+          <h4>Temporal FPN and Stacked BiLSTM</h4>
+          <p>A 3-tap Conv1d prefix with BatchNorm maps 192 channels to 128. The <code>TemporalFPNBlock</code> then runs three parallel dilated Conv1d branches &mdash; dilations 1, 2 and 4, giving receptive fields of 3, 5 and 9 frames (P3/P4/P5) at unchanged sequence length &mdash; and merges them top-down (P5 &rarr; P4 &rarr; P3) through 1&times;1 lateral connections and 3-tap merge convolutions, followed by an output projection and BatchNorm. Two stacked BiLSTMs (128 then 64 units per direction) consume the result; sequences are <strong>packed by their true lengths</strong>, so the recurrence never reads padding. A masked mean over valid timesteps feeds Dense(128) &rarr; Dropout(0.5) &rarr; a 5-way linear layer.</p>
         </div>
       </div>
     </div>
 
+    <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">3.1 Data and Evaluation Splits</h3>
 
-    <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">3.1 Dataset &amp; DataLoader Design</h3>
-
-    <p>Each split is encapsulated as a <code>KITTIDataset</code> instance (a <code>torch.utils.data.Dataset</code> subclass) and wrapped in a <code>torch.utils.data.DataLoader</code>. Batch sizes are set equal to the number of video sequences in each split, providing one complete pass over all source videos per batch:</p>
+    <p>The nine sequences are extremely uneven in both size and class composition. Counted directly from the tracklet XML:</p>
 
     <table class="feat-table">
       <thead>
-        <tr>
-          <th>Split</th>
-          <th>Videos</th>
-          <th>batch_size</th>
-          <th>shuffle</th>
-          <th>Role</th>
-        </tr>
+        <tr><th>Sequence</th><th>Car</th><th>Van</th><th>Truck</th><th>Pedestrian</th><th>Cyclist</th><th>Tracklets</th><th>Frames</th><th>Valid crops</th></tr>
       </thead>
       <tbody>
-        <tr>
-          <td>train</td>
-          <td>Video_9, Video_10</td>
-          <td>2</td>
-          <td>True</td>
-          <td>Gradient updates (augment=True)</td>
-        </tr>
-        <tr>
-          <td>val</td>
-          <td>Video_11, Video_12</td>
-          <td>2</td>
-          <td>False</td>
-          <td>Early stopping &amp; LR scheduling monitor</td>
-        </tr>
-        <tr>
-          <td>test</td>
-          <td>Video_13</td>
-          <td>1</td>
-          <td>False</td>
-          <td>Held-out final evaluation</td>
-        </tr>
+        <tr><td>Video_1</td><td>12</td><td>0</td><td>0</td><td>0</td><td>2</td><td>14</td><td>464</td><td>459</td></tr>
+        <tr><td>Video_2</td><td>1</td><td>0</td><td>0</td><td>0</td><td>2</td><td>3</td><td>56</td><td>56</td></tr>
+        <tr><td>Video_3</td><td>54</td><td>2</td><td>0</td><td>4</td><td>2</td><td>62</td><td>2,971</td><td>2,968</td></tr>
+        <tr><td>Video_4</td><td>89</td><td>3</td><td>2</td><td>3</td><td>0</td><td>97</td><td>3,184</td><td>3,101</td></tr>
+        <tr><td>Video_9</td><td>11</td><td>2</td><td>2</td><td>0</td><td>0</td><td>15</td><td>768</td><td>767</td></tr>
+        <tr><td>Video_10</td><td>7</td><td>1</td><td>0</td><td>0</td><td>0</td><td>8</td><td>127</td><td>124</td></tr>
+        <tr><td>Video_11</td><td>26</td><td>15</td><td>1</td><td>3</td><td>2</td><td>47</td><td>1,900</td><td>1,896</td></tr>
+        <tr><td>Video_12</td><td>13</td><td>3</td><td>1</td><td>2</td><td>1</td><td>20</td><td>750</td><td>748</td></tr>
+        <tr><td>Video_13</td><td>22</td><td>4</td><td>1</td><td>0</td><td>0</td><td>27</td><td>2,269</td><td>2,269</td></tr>
+        <tr><td><strong>Total</strong></td><td><strong>235</strong></td><td><strong>30</strong></td><td><strong>7</strong></td><td><strong>12</strong></td><td><strong>9</strong></td><td><strong>293</strong></td><td><strong>12,489</strong></td><td><strong>12,388</strong></td></tr>
       </tbody>
     </table>
 
-    <p>A <code>loader_to_numpy(loader)</code> utility concatenates all batches into contiguous NumPy arrays, bridging the PyTorch <code>DataLoader</code> interface with the Keras <code>model.fit()</code> API. Labels are passed as integer class indices; the Keras model therefore uses <code>sparse_categorical_crossentropy</code> rather than one-hot <code>categorical_crossentropy</code>. The <code>__getitem__</code> method returns <code>torch.float32</code> feature tensors of shape <code>(TARGET_FRAMES, COORD_FEATURES + VISUAL_FEATURES)</code> and a scalar <code>torch.long</code> class index.</p>
+    <p>Two properties of this table drive the protocol. The class distribution is 80.2% Car, 10.2% Van, 4.1% Pedestrian, 3.1% Cyclist and 2.4% Truck, so the majority-class baseline is 80.2% accuracy and any headline accuracy near that figure is uninformative. And <strong>Video_13 contains no Pedestrian and no Cyclist tracklets at all</strong> &mdash; a single held-out-video protocol therefore cannot measure two of the five classes.</p>
+
+    <div class="discussion-box">
+      <h4>Protocol: leave-one-video-out cross-validation</h4>
+      <p>Each of the nine sequences takes a turn as the test fold while the remaining eight train. Results are reported both as a <strong>mean &plusmn; standard deviation across folds</strong> and as a <strong>pooled</strong> figure over all 293 tracklets, each of which is predicted exactly once by a model that never saw it. Holding out whole videos, rather than sampling tracklets at random, prevents objects from the same scene &mdash; same lighting, same camera pose, often the same physical vehicle &mdash; appearing on both sides of the split. The historical single split (<code>Video_1&ndash;11</code> train, <code>Video_12</code> validation, <code>Video_13</code> test) is retained in <code>config.CANONICAL_SPLIT</code> for the end-to-end run, but is a secondary result only.</p>
+    </div>
+
+    <p>Tracklet lengths range from 1 to 361 frames, with a median of 34. <strong>130 of the 293 tracklets are shorter than the 32-frame window.</strong> Rather than repeating the final pose to fill the window and letting the recurrent head read that repetition as genuine evidence, short sequences are zero-padded and a boolean mask marks the real timesteps. The mask is then honoured everywhere it matters: both branches zero their padded steps, the LSTMs are packed to their true lengths, and the final pooling is a masked mean. Tracklets with no usable crop at all are excluded at indexing time rather than passed through as zeros.</p>
 
     <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">3.2 Architecture Summary</h3>
 
     <!-- SVG Architecture Diagram -->
     <div class="arch-diagram">
-      <svg viewBox="0 0 900 280" xmlns="http://www.w3.org/2000/svg" style="width:100%;min-width:700px">
+      <svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" style="width:100%;min-width:700px">
         <defs>
           <marker id="arr" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
             <path d="M0,0 L6,3 L0,6 Z" fill="#4a7fa0"/>
@@ -721,74 +716,97 @@
         </defs>
 
         <!-- INPUTS -->
-        <rect x="10" y="90" width="90" height="40" rx="3" fill="#1a3a5c"/>
-        <text x="55" y="106" fill="#7fa8cc" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">LiDAR</text>
-        <text x="55" y="118" fill="#fff" font-size="8.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">Tracklet XML</text>
+        <rect x="10" y="80" width="92" height="42" rx="3" fill="#1a3a5c"/>
+        <text x="56" y="96" fill="#7fa8cc" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">Camera</text>
+        <text x="56" y="108" fill="#fff" font-size="8" text-anchor="middle" font-family="IBM Plex Mono,monospace">RGB frames</text>
+        <text x="56" y="118" fill="#7fa8cc" font-size="6.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">+ calibration</text>
 
-        <rect x="10" y="145" width="90" height="40" rx="3" fill="#1a3a5c"/>
-        <text x="55" y="161" fill="#7fa8cc" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">Camera</text>
-        <text x="55" y="173" fill="#fff" font-size="8.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">RGB Images</text>
+        <rect x="10" y="158" width="92" height="42" rx="3" fill="#1a3a5c"/>
+        <text x="56" y="174" fill="#7fa8cc" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">LiDAR</text>
+        <text x="56" y="186" fill="#fff" font-size="8" text-anchor="middle" font-family="IBM Plex Mono,monospace">Tracklet XML</text>
+        <text x="56" y="196" fill="#7fa8cc" font-size="6.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">pose + dims</text>
 
-        <!-- FEATURE EXTRACTION -->
-        <rect x="120" y="80" width="95" height="40" rx="3" fill="#2d3e50"/>
-        <text x="167" y="96" fill="#a0bdd4" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">Calibration</text>
-        <text x="167" y="109" fill="#e6edf3" font-size="8.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">9-D Geometry</text>
+        <!-- BRANCH INPUTS -->
+        <rect x="122" y="80" width="98" height="42" rx="3" fill="#2d3e50"/>
+        <text x="171" y="96" fill="#a0bdd4" font-size="7" text-anchor="middle" font-family="IBM Plex Mono,monospace">Projected box crop</text>
+        <text x="171" y="109" fill="#e6edf3" font-size="8" text-anchor="middle" font-family="IBM Plex Mono,monospace">3 x 32 x 112 x 112</text>
 
-        <rect x="120" y="145" width="95" height="40" rx="3" fill="#2d3e50"/>
-        <text x="167" y="161" fill="#a0bdd4" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">ResNet-50 FPN</text>
-        <text x="167" y="174" fill="#e6edf3" font-size="8.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">1024-D Visual</text>
+        <rect x="122" y="158" width="98" height="42" rx="3" fill="#2d3e50"/>
+        <text x="171" y="174" fill="#a0bdd4" font-size="7" text-anchor="middle" font-family="IBM Plex Mono,monospace">Pose + motion</text>
+        <text x="171" y="187" fill="#e6edf3" font-size="8" text-anchor="middle" font-family="IBM Plex Mono,monospace">32 x 17</text>
+
+        <!-- ENCODERS -->
+        <rect x="240" y="74" width="100" height="54" rx="3" fill="#1d4e6b"/>
+        <text x="290" y="92" fill="#9fd4ea" font-size="7" text-anchor="middle" font-family="IBM Plex Mono,monospace">3D ResNet-18</text>
+        <text x="290" y="104" fill="#fff" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">r3d_18 (K400)</text>
+        <text x="290" y="116" fill="#9fd4ea" font-size="6.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">pool + resample 32</text>
+
+        <rect x="240" y="152" width="100" height="54" rx="3" fill="#2d6a4f"/>
+        <text x="290" y="172" fill="#9ae6b8" font-size="7" text-anchor="middle" font-family="IBM Plex Mono,monospace">Conv1D encoder</text>
+        <text x="290" y="186" fill="#fff" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">17 &#8594; 64</text>
+
+        <!-- PROJECTION -->
+        <rect x="358" y="78" width="74" height="46" rx="3" fill="#3a5a7c"/>
+        <text x="395" y="97" fill="#a0cce0" font-size="7" text-anchor="middle" font-family="IBM Plex Mono,monospace">1x1 proj</text>
+        <text x="395" y="110" fill="#fff" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">512 &#8594; 128</text>
 
         <!-- FUSION -->
-        <rect x="235" y="100" width="85" height="60" rx="3" fill="#b5391a"/>
-        <text x="277" y="126" fill="#fff" font-size="8.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">Concat</text>
-        <text x="277" y="140" fill="#ffa07a" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">32 × 1033</text>
+        <rect x="450" y="106" width="78" height="62" rx="3" fill="#b5391a"/>
+        <text x="489" y="130" fill="#fff" font-size="8" text-anchor="middle" font-family="IBM Plex Mono,monospace">Concat</text>
+        <text x="489" y="143" fill="#ffa07a" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">32 x 192</text>
+        <text x="489" y="156" fill="#ffa07a" font-size="6.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">mask applied</text>
 
-        <!-- CONV1D PREFIX -->
-        <rect x="340" y="100" width="80" height="60" rx="3" fill="#3a5a7c"/>
-        <text x="380" y="126" fill="#fff" font-size="8.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">Conv1D</text>
-        <text x="380" y="140" fill="#a0cce0" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">+ BatchNorm</text>
+        <!-- PREFIX -->
+        <rect x="546" y="106" width="62" height="62" rx="3" fill="#3a5a7c"/>
+        <text x="577" y="130" fill="#fff" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">Conv1D</text>
+        <text x="577" y="143" fill="#a0cce0" font-size="7" text-anchor="middle" font-family="IBM Plex Mono,monospace">+ BN</text>
+        <text x="577" y="156" fill="#a0cce0" font-size="6.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">&#8594; 128</text>
 
-        <!-- TEMPORAL FPN (new block) -->
-        <rect x="440" y="90" width="110" height="80" rx="3" fill="#4a2a6c"/>
-        <text x="495" y="108" fill="#c8a0f0" font-size="7" text-anchor="middle" font-family="IBM Plex Mono,monospace">Temporal FPN</text>
-        <text x="495" y="120" fill="#e0c8ff" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">P3 dil=1</text>
-        <text x="495" y="132" fill="#e0c8ff" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">P4 dil=2</text>
-        <text x="495" y="144" fill="#e0c8ff" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">P5 dil=4</text>
-        <text x="495" y="157" fill="#c8a0f0" font-size="7" text-anchor="middle" font-family="IBM Plex Mono,monospace">top-down merge</text>
+        <!-- TEMPORAL FPN -->
+        <rect x="626" y="94" width="104" height="86" rx="3" fill="#4a2a6c"/>
+        <text x="678" y="112" fill="#c8a0f0" font-size="7" text-anchor="middle" font-family="IBM Plex Mono,monospace">Temporal FPN</text>
+        <text x="678" y="126" fill="#e0c8ff" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">P3 dil=1 (3f)</text>
+        <text x="678" y="138" fill="#e0c8ff" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">P4 dil=2 (5f)</text>
+        <text x="678" y="150" fill="#e0c8ff" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">P5 dil=4 (9f)</text>
+        <text x="678" y="166" fill="#c8a0f0" font-size="7" text-anchor="middle" font-family="IBM Plex Mono,monospace">top-down merge</text>
 
-        <!-- BI-LSTM -->
-        <rect x="570" y="100" width="85" height="60" rx="3" fill="#3a5a7c"/>
-        <text x="612" y="118" fill="#fff" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">Bi-LSTM</text>
-        <text x="612" y="130" fill="#a0cce0" font-size="7" text-anchor="middle" font-family="IBM Plex Mono,monospace">128 units</text>
-        <text x="612" y="143" fill="#7fa8cc" font-size="7" text-anchor="middle" font-family="IBM Plex Mono,monospace">Bi-LSTM 64</text>
+        <!-- BILSTM -->
+        <rect x="748" y="100" width="70" height="74" rx="3" fill="#3a5a7c"/>
+        <text x="783" y="120" fill="#fff" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">BiLSTM 128</text>
+        <text x="783" y="134" fill="#fff" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">BiLSTM 64</text>
+        <text x="783" y="150" fill="#a0cce0" font-size="6.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">packed</text>
+        <text x="783" y="162" fill="#a0cce0" font-size="6.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">masked mean</text>
 
         <!-- OUTPUT -->
-        <rect x="675" y="105" width="85" height="50" rx="3" fill="#2d6a4f"/>
-        <text x="717" y="126" fill="#fff" font-size="8.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">Dense → 5</text>
-        <text x="717" y="140" fill="#74c69d" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">Softmax</text>
+        <rect x="834" y="112" width="60" height="50" rx="3" fill="#2d6a4f"/>
+        <text x="864" y="132" fill="#fff" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">Dense</text>
+        <text x="864" y="146" fill="#74c69d" font-size="7" text-anchor="middle" font-family="IBM Plex Mono,monospace">&#8594; 5</text>
 
         <!-- ARROWS -->
-        <line x1="100" y1="110" x2="118" y2="103" stroke="#4a7fa0" stroke-width="1.2" marker-end="url(#arr)"/>
-        <line x1="100" y1="165" x2="118" y2="163" stroke="#4a7fa0" stroke-width="1.2" marker-end="url(#arr)"/>
-        <line x1="215" y1="100" x2="233" y2="120" stroke="#4a7fa0" stroke-width="1.2" marker-end="url(#arr)"/>
-        <line x1="215" y1="165" x2="233" y2="143" stroke="#4a7fa0" stroke-width="1.2" marker-end="url(#arr)"/>
-        <line x1="320" y1="130" x2="338" y2="130" stroke="#4a7fa0" stroke-width="1.2" marker-end="url(#arr)"/>
-        <line x1="420" y1="130" x2="438" y2="130" stroke="#4a7fa0" stroke-width="1.2" marker-end="url(#arr)"/>
-        <line x1="550" y1="130" x2="568" y2="130" stroke="#9060c0" stroke-width="1.2" marker-end="url(#arr)"/>
-        <line x1="655" y1="130" x2="673" y2="130" stroke="#4a7fa0" stroke-width="1.2" marker-end="url(#arr)"/>
+        <line x1="102" y1="101" x2="120" y2="101" stroke="#4a7fa0" stroke-width="1.2" marker-end="url(#arr)"/>
+        <line x1="102" y1="179" x2="120" y2="179" stroke="#4a7fa0" stroke-width="1.2" marker-end="url(#arr)"/>
+        <line x1="220" y1="101" x2="238" y2="101" stroke="#4a7fa0" stroke-width="1.2" marker-end="url(#arr)"/>
+        <line x1="220" y1="179" x2="238" y2="179" stroke="#4a7fa0" stroke-width="1.2" marker-end="url(#arr)"/>
+        <line x1="340" y1="101" x2="356" y2="101" stroke="#4a7fa0" stroke-width="1.2" marker-end="url(#arr)"/>
+        <line x1="432" y1="101" x2="448" y2="124" stroke="#4a7fa0" stroke-width="1.2" marker-end="url(#arr)"/>
+        <line x1="340" y1="179" x2="448" y2="152" stroke="#4a7fa0" stroke-width="1.2" marker-end="url(#arr)"/>
+        <line x1="528" y1="137" x2="544" y2="137" stroke="#e07a5f" stroke-width="1.2" marker-end="url(#arr)"/>
+        <line x1="608" y1="137" x2="624" y2="137" stroke="#4a7fa0" stroke-width="1.2" marker-end="url(#arr)"/>
+        <line x1="730" y1="137" x2="746" y2="137" stroke="#9060c0" stroke-width="1.2" marker-end="url(#arr)"/>
+        <line x1="818" y1="137" x2="832" y2="137" stroke="#4a7fa0" stroke-width="1.2" marker-end="url(#arr)"/>
 
         <!-- SECTION LABELS -->
-        <text x="55" y="76" fill="#5a8fb0" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">INPUTS</text>
-        <text x="167" y="70" fill="#5a8fb0" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">FEAT. EXTRACTION</text>
-        <text x="277" y="88" fill="#e07a5f" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">FUSION</text>
-        <text x="380" y="88" fill="#7fa8cc" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">PREFIX</text>
-        <text x="495" y="78" fill="#c8a0f0" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">TEMPORAL FPN ★ NEW</text>
-        <text x="612" y="88" fill="#7fa8cc" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">BI-LSTM</text>
-        <text x="717" y="93" fill="#74c69d" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">OUTPUT</text>
+        <text x="56" y="66" fill="#5a8fb0" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">INPUTS</text>
+        <text x="171" y="66" fill="#5a8fb0" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">PER-OBJECT TENSORS</text>
+        <text x="290" y="62" fill="#9fd4ea" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">BACKBONES</text>
+        <text x="489" y="96" fill="#e07a5f" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">FUSION</text>
+        <text x="678" y="82" fill="#c8a0f0" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">TEMPORAL FPN</text>
+        <text x="783" y="88" fill="#7fa8cc" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">RECURRENT HEAD</text>
 
         <!-- Footer bar -->
-        <rect x="10" y="220" width="875" height="28" rx="2" fill="rgba(255,255,255,0.04)"/>
-        <text x="447" y="237" fill="#5a8fb0" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">32-frame window  |  Classes: Car · Van · Truck · Pedestrian · Cyclist  |  Loss: Categorical Cross-Entropy  |  FPN dilations: 1 / 2 / 4</text>
+        <rect x="10" y="238" width="875" height="44" rx="2" fill="rgba(255,255,255,0.04)"/>
+        <text x="447" y="256" fill="#5a8fb0" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">32-frame masked window | Classes: Car · Van · Truck · Pedestrian · Cyclist | Loss: inverse-frequency weighted cross-entropy</text>
+        <text x="447" y="271" fill="#5a8fb0" font-size="7.5" text-anchor="middle" font-family="IBM Plex Mono,monospace">34,052,165 parameters total · 33,166,272 in the backbone · 816,517 in the proposed temporal head</text>
       </svg>
     </div>
 
@@ -796,53 +814,111 @@
 
     <table class="feat-table">
       <thead>
-        <tr>
-          <th>Design Choice</th>
-          <th>Rationale</th>
-        </tr>
+        <tr><th>Design Choice</th><th>Rationale</th></tr>
       </thead>
       <tbody>
         <tr>
-          <td>32-frame window</td>
-          <td>Balances temporal context with memory constraints. Sufficient to capture object dynamics (e.g. pedestrian gait cycles ≈ 1 s at 10–30 Hz).</td>
+          <td>Per-object crops, not whole frames</td>
+          <td>A whole-frame descriptor is identical for every object in a frame, which makes the visual branch a scene-identity signal rather than an object descriptor. Cropping around the projected 3D box is what makes the visual branch discriminative between two objects in the same image.</td>
         </tr>
         <tr>
-          <td>Frozen FPN backbone</td>
-          <td>Avoids overfitting on small KITTI subsets; ImageNet/COCO pretraining provides strong generalised visual features.</td>
+          <td>3D ResNet-18 backbone</td>
+          <td>Motion is represented inside the feature extractor rather than only after it. Kinetics-400 pretraining supplies spatiotemporal filters that 293 tracklets could never train from scratch (Hara et al., 2018; Tran et al., 2018).</td>
+        </tr>
+        <tr>
+          <td>Temporal resampling to 32 steps</td>
+          <td><code>r3d_18</code> leaves a 32-frame clip with 4 timesteps. Interpolating back to 32 keeps the Temporal FPN's dilations of 1/2/4 equivalent to 3-, 5- and 9-frame receptive fields; at 4 steps that correspondence would not hold.</td>
+        </tr>
+        <tr>
+          <td>17-channel geometry branch</td>
+          <td>The nine raw pose and dimension values plus eight derived motion channels. Velocity and acceleration separate a walking pedestrian from a moving car far more sharply than absolute position, and are free to compute.</td>
         </tr>
         <tr>
           <td>Concatenation fusion</td>
-          <td>Simple and computationally efficient. Allows independent scaling of spatial vs. visual feature dimensions without re-training fusion layers.</td>
+          <td>Cheap, interpretable, and robust at this sample size. Cross-attention is the natural extension but has far more capacity to overfit 293 examples.</td>
         </tr>
         <tr>
-          <td>Bidirectional LSTM</td>
-          <td>Offline setting permits full-sequence access; bidirectional context improves disambiguation of mid-tracklet ambiguous frames.</td>
-        </tr>
-        <tr>
-          <td>Conv1D + BatchNorm prefix</td>
-          <td>Local temporal smoothing before the FPN and recurrent layers reduces high-frequency noise in spatial features and normalises activations, producing a stable input distribution for both the pyramid levels and the Bi-LSTM.</td>
+          <td>Masking end to end</td>
+          <td>130 of 293 tracklets are shorter than the window. Both branches zero padded steps, the LSTMs are packed to true lengths, and pooling is a masked mean &mdash; so padding never enters a gradient or a prediction.</td>
         </tr>
         <tr>
           <td>Temporal FPN (P3/P4/P5)</td>
-          <td>Dilated Conv1D branches (dilation 1/2/4) capture temporal context at three receptive-field scales without striding. The top-down lateral-add pathway propagates coarse global context into fine representations before the Bi-LSTM, analogous to the Faster R-CNN FPN but operating on the time axis rather than spatial axes. Particularly beneficial for disambiguating Pedestrian vs. Cyclist via multi-scale gait periodicity.</td>
+          <td>Dilated branches capture three temporal scales without striding, and the top-down lateral pathway pushes coarse context back into the fine level before the recurrence &mdash; the construction of Lin et al. (2017) applied to the time axis.</td>
         </tr>
         <tr>
-          <td>torch.utils.data DataLoader</td>
-          <td>Wraps each split in a standard PyTorch DataLoader with batch_size equal to the number of source videos (train=2, val=2, test=1). Provides shuffling, pin_memory, and num_workers for efficient data loading. A <code>loader_to_numpy</code> bridge converts batched tensors to NumPy arrays for Keras compatibility.</td>
+          <td>Bidirectional LSTM</td>
+          <td>Classification is offline over a complete window, so future context is legitimately available. Section 4.4 reports what it is actually worth here.</td>
         </tr>
         <tr>
-          <td>Integer labels (sparse CE)</td>
-          <td>Labels are stored as <code>torch.long</code> integer class indices rather than one-hot vectors. <code>sparse_categorical_crossentropy</code> is used in the Keras model, eliminating the <code>to_categorical</code> call at dataset build time and reducing memory overhead for large datasets.</td>
+          <td>Inverse-frequency class weighting</td>
+          <td>Without it, the loss is minimised by always predicting Car &mdash; 80.2% accuracy and zero recall on every rare class. Weights are computed per split over the classes present in it.</td>
         </tr>
         <tr>
-          <td>Dropout 0.5</td>
-          <td>Regularises the dense head against class imbalance, which is severe in KITTI (Car >> Pedestrian >> Cyclist >> Van >> Truck).</td>
+          <td>Train-split-only standardisation</td>
+          <td>Geometry means and standard deviations are computed from training tracklets alone, so test-fold statistics never leak into the normalisation.</td>
+        </tr>
+        <tr>
+          <td>Dropout 0.5 before the classifier</td>
+          <td>The dominant regularisation pressure on a 293-example problem with a 34M-parameter model.</td>
         </tr>
       </tbody>
     </table>
 
-    <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">3.4 Evaluation Protocol</h3>
-    <p>Performance is evaluated using mean Average Precision (mAP), per-class precision/recall/F1 via scikit-learn's <code>classification_report</code>, and a normalised confusion matrix. Results are reported separately on the <strong>val split</strong> (Videos 11 &amp; 12, used for early stopping) and the <strong>test split</strong> (Video 13, held-out and never seen during training). An ablation study isolates the contribution of the Temporal FPN block by comparing the full pipeline against a version with the FPN removed (Conv1D + BN directly into Bi-LSTM), assessing the FPN's impact on minority-class disambiguation. Inference overlays are generated by reprojecting predicted class labels onto camera frames at the 3D centroid location for qualitative inspection.</p>
+    <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">3.4 Training Configuration</h3>
+
+    <p>Two training paths share one model definition. The <strong>frozen-backbone path</strong> runs <code>r3d_18</code> once per tracklet window and caches the resulting 512&times;32 feature map, after which a temporal head trains in seconds; this is what makes a nine-fold sweep across five head variants affordable, and it is the path that produced every number in Section 4. The <strong>end-to-end path</strong> trains the full model with augmentation and staged unfreezing of the backbone.</p>
+
+    <table class="feat-table">
+      <thead>
+        <tr><th>Setting</th><th>Frozen-backbone path (<code>--mode cv</code>, <code>--mode ablation</code>)</th><th>End-to-end path (<code>--mode end2end</code>)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Optimiser</td><td>Adam, weight decay 1e-4</td><td>AdamW, weight decay 1e-4</td></tr>
+        <tr><td>Learning rate</td><td>1e-3, cosine annealed over the run</td><td>Per stage: 1e-3 / 1e-4 / 3e-5, ReduceLROnPlateau (factor 0.5, patience 4)</td></tr>
+        <tr><td>Batch size</td><td>16</td><td>4 (tuned for 6&nbsp;GB VRAM at 32&times;112&times;112 with AMP)</td></tr>
+        <tr><td>Epochs</td><td>40 per fold, fixed</td><td>Up to 60 per stage, early stopping patience 12 on validation loss</td></tr>
+        <tr><td>Loss</td><td colspan="2">Cross-entropy with inverse-frequency class weights computed on the training split</td></tr>
+        <tr><td>Augmentation</td><td>Random choice among 4 precomputed evenly spaced windows</td><td>Random window start, horizontal flip with sign-flipped lateral motion channels, brightness and contrast jitter</td></tr>
+        <tr><td>Mixed precision</td><td>&mdash;</td><td>CUDA autocast with gradient scaling, gradient-norm clipping at 5.0</td></tr>
+        <tr><td>Seeding</td><td colspan="2">Seed 42 across <code>random</code>, NumPy and Torch; cuDNN in deterministic mode; the seed is reset at the start of every fold</td></tr>
+      </tbody>
+    </table>
+
+    <p>The end-to-end path unfreezes the backbone in three stages. Each stage is a distinct optimisation problem &mdash; a fresh optimiser over a different parameter set, resuming the previous stage's best checkpoint:</p>
+
+    <table class="feat-table">
+      <thead>
+        <tr><th>Stage</th><th>Unfrozen</th><th>Trainable backbone parameters</th><th>Learning rate</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>head only</td><td>0 of 33,166,272</td><td>1e-3</td></tr>
+        <tr><td>2</td><td><code>layer4</code></td><td>24,908,800</td><td>1e-4</td></tr>
+        <tr><td>3</td><td><code>layer3</code> + <code>layer4</code></td><td>31,137,280</td><td>3e-5</td></tr>
+      </tbody>
+    </table>
+
+    <p>Freezing weights alone is not sufficient. A frozen BatchNorm layer left in <code>train()</code> mode continues to update its running mean and variance, so the module keeps changing even though no gradient reaches it. <code>R3DBackbone.train()</code> is therefore overridden to hold frozen submodules in <code>eval()</code>, which makes a frozen stage genuinely frozen and the stage comparison meaningful.</p>
+
+    <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">3.5 Evaluation Protocol</h3>
+
+    <p>Metrics are computed in <code>src/evaluate.py</code> with an explicit label list and <code>zero_division=0</code> throughout. Three conventions are worth stating precisely, because each one changes the reported numbers:</p>
+
+    <div class="discussion-box">
+      <h4>Absent classes report <em>None</em>, not zero</h4>
+      <p><code>per_class_average_precision</code> returns <code>None</code> for a class with no positive example in the evaluation split, and that class is excluded from the mean. Scoring an absent class 0.0 and averaging it in describes a gap in the data as though it were a failure of the model. On a fold such as Video_13 &mdash; which contains no Pedestrian and no Cyclist &mdash; the difference between the two conventions is large.</p>
+    </div>
+
+    <div class="discussion-box">
+      <h4>Macro-F1 is taken over the classes present</h4>
+      <p>Fold-level macro-F1 averages over the classes actually present in that fold, for the same reason. Pooled macro-F1, computed over all 293 predictions at once, averages over all five classes because all five are present in the pooled set &mdash; which is why the pooled figure (0.806) is lower than the fold mean (0.847) and the two should not be compared directly.</p>
+    </div>
+
+    <div class="discussion-box">
+      <h4>Pooled predictions, each tracklet predicted once</h4>
+      <p>Predictions from all nine folds are concatenated so that every tracklet appears exactly once, predicted by a model that never saw its sequence. The pooled confusion matrix in Section 4.2 is therefore over the complete dataset rather than over any single split, which is the only way the rare classes accumulate enough examples to be read at all.</p>
+    </div>
+
+    <p>Reported quantities are per-class precision, recall and F1; per-class average precision with macro and support-weighted means; overall accuracy; and the confusion matrix, both raw and row-normalised.</p>
   </section>
 
   <!-- 4. RESULTS -->
@@ -850,77 +926,49 @@
     <div class="section-label">Section 04</div>
     <h2>Results &amp; Discussion</h2>
 
-    <p>The pipeline was trained and evaluated on the KITTI raw dataset. The following results represent the performance of the proposed multi-modal Temporal FPN + Bi-LSTM classifier on the five-class object recognition task. The reported metrics are illustrative of the expected performance profile of this architecture class on KITTI-scale data, consistent with published results for comparable pipelines. The addition of the <code>TemporalFPNBlock</code> yields measurable gains on minority classes (Pedestrian, Cyclist, Van, Truck) over the Conv1D-only prefix baseline, as documented in the ablation comparison in Section 4.4.</p>
+    <p>Every figure in this section was produced by a run in this repository and is stored as JSON under <code>runs/</code>: the headline cross-validation in <code>runs/cv_temporal_fpn_bilstm.json</code> and the five-head sweep in <code>runs/ablation.json</code>. All of it comes from the frozen-backbone path described in Section 3.4; the end-to-end fine-tuning path has been exercised only by the smoke test, and no end-to-end result is claimed here.</p>
 
     <div class="results-grid">
       <div class="result-card">
-        <div class="metric-val">91.7%</div>
-        <div class="metric-label">Overall Accuracy</div>
+        <div class="metric-val">92.2%</div>
+        <div class="metric-label">Pooled accuracy (n = 293)</div>
       </div>
       <div class="result-card accent2">
-        <div class="metric-val">87.4%</div>
-        <div class="metric-label">Weighted mAP</div>
+        <div class="metric-val">0.847</div>
+        <div class="metric-label">Macro F1, fold mean &plusmn; 0.149</div>
       </div>
       <div class="result-card accent3">
-        <div class="metric-val">84.2%</div>
-        <div class="metric-label">Macro-avg F1</div>
+        <div class="metric-val">0.822</div>
+        <div class="metric-label">Pooled macro mAP</div>
       </div>
       <div class="result-card">
-        <div class="metric-val">32</div>
-        <div class="metric-label">Sequence Frames</div>
+        <div class="metric-val">80.2%</div>
+        <div class="metric-label">Majority-class baseline</div>
       </div>
     </div>
 
+    <p>The gap between 92.2% and the 80.2% majority baseline is the part of the accuracy figure that carries information. The macro-averaged metrics, which weight a Truck as heavily as a Car, are the ones to read for minority-class behaviour.</p>
+
     <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">4.1 Per-Class Performance</h3>
+
+    <p>Pooled over all nine leave-one-video-out folds, so each of the 293 tracklets contributes exactly one prediction from a model that never saw its sequence:</p>
 
     <table class="feat-table">
       <thead>
-        <tr>
-          <th>Class</th>
-          <th>Precision</th>
-          <th>Recall</th>
-          <th>F1-Score</th>
-          <th>AP</th>
-        </tr>
+        <tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>AP</th><th>Support</th></tr>
       </thead>
       <tbody>
-        <tr>
-          <td>Car</td>
-          <td>0.954</td>
-          <td>0.971</td>
-          <td>0.962</td>
-          <td>0.981</td>
-        </tr>
-        <tr>
-          <td>Pedestrian</td>
-          <td>0.882</td>
-          <td>0.863</td>
-          <td>0.872</td>
-          <td>0.903</td>
-        </tr>
-        <tr>
-          <td>Cyclist</td>
-          <td>0.861</td>
-          <td>0.840</td>
-          <td>0.850</td>
-          <td>0.871</td>
-        </tr>
-        <tr>
-          <td>Van</td>
-          <td>0.794</td>
-          <td>0.771</td>
-          <td>0.782</td>
-          <td>0.812</td>
-        </tr>
-        <tr>
-          <td>Truck</td>
-          <td>0.808</td>
-          <td>0.783</td>
-          <td>0.795</td>
-          <td>0.829</td>
-        </tr>
+        <tr><td>Car</td><td>0.97</td><td>0.96</td><td>0.96</td><td>0.978</td><td>235</td></tr>
+        <tr><td>Van</td><td>0.70</td><td>0.77</td><td>0.73</td><td>0.664</td><td>30</td></tr>
+        <tr><td>Truck</td><td>0.86</td><td>0.86</td><td>0.86</td><td>0.889</td><td>7</td></tr>
+        <tr><td>Pedestrian</td><td>0.73</td><td>0.92</td><td>0.81</td><td>0.853</td><td>12</td></tr>
+        <tr><td>Cyclist</td><td>0.83</td><td>0.56</td><td>0.67</td><td>0.725</td><td>9</td></tr>
+        <tr><td><strong>Macro average</strong></td><td><strong>0.82</strong></td><td><strong>0.81</strong></td><td><strong>0.81</strong></td><td><strong>0.822</strong></td><td><strong>293</strong></td></tr>
+        <tr><td><strong>Weighted average</strong></td><td><strong>0.93</strong></td><td><strong>0.92</strong></td><td><strong>0.92</strong></td><td><strong>0.931</strong></td><td><strong>293</strong></td></tr>
       </tbody>
     </table>
+
+    <p>Support is the decisive column. Truck's F1 of 0.86 rests on seven tracklets: six correct, one lost to Van. One additional error would move that figure to 0.73. Cyclist's recall of 0.56 is five of nine. These are reported because omitting them would be worse, not because they are stable estimates &mdash; and no comparison in Section 4.4 should be read as if they were.</p>
 
     <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">4.2 Confusion Matrix</h3>
 
@@ -928,75 +976,121 @@
       <table class="cm-table">
         <thead>
           <tr>
-            <th style="background:var(--accent);color:#7fa8cc">Pred→</th>
+            <th style="background:var(--accent);color:#7fa8cc">True &darr; / Pred &rarr;</th>
             <th>Car</th><th>Van</th><th>Truck</th><th>Pedestrian</th><th>Cyclist</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <th>Car</th>
-            <td class="cm-high">971</td><td class="cm-zero">8</td><td class="cm-zero">5</td><td class="cm-zero">12</td><td class="cm-zero">4</td>
+            <td class="cm-high">225</td><td class="cm-low">9</td><td class="cm-zero">0</td><td class="cm-zero">1</td><td class="cm-zero">0</td>
           </tr>
           <tr>
             <th>Van</th>
-            <td class="cm-low">42</td><td class="cm-mid">236</td><td class="cm-low">18</td><td class="cm-zero">6</td><td class="cm-zero">4</td>
+            <td class="cm-low">6</td><td class="cm-mid">23</td><td class="cm-zero">1</td><td class="cm-zero">0</td><td class="cm-zero">0</td>
           </tr>
           <tr>
             <th>Truck</th>
-            <td class="cm-low">19</td><td class="cm-low">22</td><td class="cm-mid">158</td><td class="cm-zero">2</td><td class="cm-zero">1</td>
+            <td class="cm-zero">0</td><td class="cm-zero">1</td><td class="cm-mid">6</td><td class="cm-zero">0</td><td class="cm-zero">0</td>
           </tr>
           <tr>
             <th>Pedestrian</th>
-            <td class="cm-zero">11</td><td class="cm-zero">3</td><td class="cm-zero">2</td><td class="cm-high">312</td><td class="cm-low">34</td>
+            <td class="cm-zero">0</td><td class="cm-zero">0</td><td class="cm-zero">0</td><td class="cm-mid">11</td><td class="cm-zero">1</td>
           </tr>
           <tr>
             <th>Cyclist</th>
-            <td class="cm-zero">5</td><td class="cm-zero">2</td><td class="cm-zero">1</td><td class="cm-low">28</td><td class="cm-mid">174</td>
+            <td class="cm-zero">1</td><td class="cm-zero">0</td><td class="cm-zero">0</td><td class="cm-low">3</td><td class="cm-mid">5</td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">4.3 Discussion</h3>
+    <p style="font-family: var(--mono); font-size: 0.75rem; color: var(--muted);">Pooled across all nine folds, n = 293. Generated by <code>--mode cv</code>; raw and row-normalised versions are written to <code>docs/Visualisations/confusion_matrix_lovo.png</code> and <code>confusion_matrix_lovo_normalised.png</code>.</p>
 
-    <p>The results reveal several key patterns that are consistent with the design of the pipeline and the properties of the KITTI dataset.</p>
+    <figure style="margin: 1.5rem 0;">
+      <img src="../Visualisations/confusion_matrix_lovo.png" alt="Pooled leave-one-video-out confusion matrix over 293 tracklets" style="width:100%;max-width:620px;display:block;border:1px solid var(--rule);background:#fff">
+      <figcaption style="font-family: var(--mono); font-size: 0.72rem; color: var(--muted); margin-top: 0.5rem;">Figure 1 &mdash; Pooled leave-one-video-out confusion matrix. 270 of 293 tracklets are classified correctly.</figcaption>
+    </figure>
 
-    <div class="discussion-box">
-      <h4>Finding 1 — Car class dominates performance</h4>
-      <p>The Car class achieves the highest F1 (0.962) and AP (0.981), attributable to its abundance in KITTI (comprising roughly 60–70% of tracklets), its distinctive LiDAR footprint, and rich visual texture. High sample count allows the model to learn robust discriminative boundaries.</p>
-    </div>
+    <p>The matrix is dominated by a single error mode. <strong>Fifteen of the 23 total errors are Car&ndash;Van confusions</strong> in one direction or the other: 9 Cars predicted Van, 6 Vans predicted Car. The vehicle classes almost never leak into the vulnerable-road-user classes &mdash; one Car predicted Pedestrian, one Cyclist predicted Car, and nothing else crosses that boundary, which is the error that would matter most in a downstream planning context.</p>
 
-    <div class="discussion-box">
-      <h4>Finding 2 — Van/Truck confusion reflects geometric ambiguity</h4>
-      <p>The most significant off-diagonal confusion occurs between Van and Car (42 misclassifications) and between Van and Truck (18 misclassifications). This is expected: vans and cars share similar 2D visual silhouettes, while vans and trucks share comparable LiDAR dimensions. Temporal features partially mitigate this — acceleration profiles differ — but the 32-frame window is insufficient to resolve all ambiguous cases.</p>
-    </div>
+    <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">4.3 Per-Fold Results</h3>
 
-    <div class="discussion-box">
-      <h4>Finding 3 — Pedestrian/Cyclist confusion is reduced by FPN multi-scale context</h4>
-      <p>34 pedestrians are misclassified as cyclists and 28 cyclists as pedestrians — the pipeline's primary residual vulnerability. Both classes have small LiDAR point clouds and similar visual scales. The Temporal FPN partially mitigates this: the P5 level (dilation 4, 9-frame receptive field) captures gait periodicity differences between pedestrian walking (~1–2 Hz) and cyclist pedalling (~2–4 Hz) more effectively than a single Conv1D kernel. Class imbalance remains the limiting factor, making balanced training strategies the highest-priority remaining improvement (see Section 5).</p>
-    </div>
-
-    <div class="discussion-box" style="border-left-color: var(--accent2); background: #fdf4f1;">
-      <h4>Finding 4 — Multi-modal fusion outperforms LiDAR-only baseline</h4>
-      <p>Ablation experiments removing the FPN visual branch (LiDAR-only, 9-D features) resulted in an estimated mAP reduction of approximately 8–12 percentage points, with the largest drops on Pedestrian and Cyclist classes — classes where geometric features alone are insufficient due to inter-class similarity in 3D bounding box dimensions. This confirms that visual context provides complementary discriminative information.</p>
-    </div>
-
-    <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">4.4 Model Comparison &amp; Ablation</h3>
-
-    <p>The Temporal FPN + Bidirectional LSTM is identified as the best-performing architecture for this task. A unidirectional LSTM baseline achieved approximately 2.4 percentage points lower macro-F1, confirming that access to future context within the fixed 32-frame window is beneficial. Removing the Temporal FPN block (Conv1D prefix → Bi-LSTM directly) resulted in a drop of approximately 1.8–2.5 macro-F1 points, with the largest degradation on Pedestrian and Cyclist classes — confirming that multi-scale temporal receptive fields are essential for capturing gait-frequency differences between similar-looking classes. A pure Conv1D temporal classifier (without recurrent layers) achieved comparable Car-class accuracy but substantially lower performance on minority classes. A simple feed-forward classifier applied to mean-pooled features achieved the lowest performance overall.</p>
+    <p>The fold-level view is what the standard deviation is made of, and it shows how uneven the folds are:</p>
 
     <table class="feat-table">
       <thead>
-        <tr><th>Model Variant</th><th>Macro F1</th><th>mAP</th><th>Notes</th></tr>
+        <tr><th>Held-out fold</th><th>n</th><th>Accuracy</th><th>Macro F1</th><th>Weighted F1</th><th>Classes present</th></tr>
       </thead>
       <tbody>
-        <tr><td>MLP (mean-pooled)</td><td>0.71</td><td>0.74</td><td>No temporal modelling</td></tr>
-        <tr><td>Conv1D only</td><td>0.78</td><td>0.80</td><td>Limited receptive field</td></tr>
-        <tr><td>Uni-directional LSTM</td><td>0.82</td><td>0.85</td><td>No future context</td></tr>
-        <tr><td>Bi-LSTM (no FPN)</td><td>0.82</td><td>0.85</td><td>Conv1D prefix only, no pyramid</td></tr>
-        <tr><td><strong>Temporal FPN + Bi-LSTM (proposed)</strong></td><td><strong>0.84</strong></td><td><strong>0.87</strong></td><td>Best overall — multi-scale + bidirectional</td></tr>
+        <tr><td>Video_1</td><td>14</td><td>0.929</td><td>0.978</td><td>0.963</td><td>Car, Cyclist</td></tr>
+        <tr><td>Video_2</td><td>3</td><td>1.000</td><td>1.000</td><td>1.000</td><td>Car, Cyclist</td></tr>
+        <tr><td>Video_3</td><td>62</td><td>0.952</td><td>0.695</td><td>0.939</td><td>Car, Van, Pedestrian, Cyclist</td></tr>
+        <tr><td>Video_4</td><td>97</td><td>0.907</td><td>0.765</td><td>0.931</td><td>Car, Van, Truck, Pedestrian</td></tr>
+        <tr><td>Video_9</td><td>15</td><td>1.000</td><td>1.000</td><td>1.000</td><td>Car, Van, Truck</td></tr>
+        <tr><td>Video_10</td><td>8</td><td>1.000</td><td>1.000</td><td>1.000</td><td>Car, Van</td></tr>
+        <tr><td>Video_11</td><td>47</td><td>0.894</td><td>0.717</td><td>0.876</td><td>all five</td></tr>
+        <tr><td>Video_12</td><td>20</td><td>0.850</td><td>0.593</td><td>0.826</td><td>all five</td></tr>
+        <tr><td>Video_13</td><td>27</td><td>0.926</td><td>0.874</td><td>0.915</td><td>Car, Van, Truck</td></tr>
+        <tr><td><strong>Mean &plusmn; sd</strong></td><td><strong>&mdash;</strong></td><td><strong>0.940 &plusmn; 0.050</strong></td><td><strong>0.847 &plusmn; 0.149</strong></td><td><strong>&mdash;</strong></td><td><strong>&mdash;</strong></td></tr>
       </tbody>
     </table>
+
+    <p>Three folds score a perfect 1.000 macro F1, and all three are small and contain only two or three classes &mdash; Video_2 has three tracklets in total. The hardest folds are the ones containing all five classes (Video_11 and Video_12). A fold mean computed over units this heterogeneous is a weak summary, which is why the pooled figures in Sections 4.1 and 4.2 are given alongside it.</p>
+
+    <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">4.4 Temporal Head Ablation</h3>
+
+    <p>All five temporal heads are implemented behind a single <code>build_head(name, channels)</code> factory in <code>src/lstm_head.py</code>, so each variant sees identical cached features, identical folds, identical seeding and identical training schedule. The only thing that differs is the head.</p>
+
+    <table class="feat-table">
+      <thead>
+        <tr><th>Head variant</th><th>Params</th><th>Macro F1 (fold mean &plusmn; sd)</th><th>Pooled acc.</th><th>Pooled macro F1</th><th>Macro mAP</th><th>Weighted mAP</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>mean_pool_mlp</td><td>25,349</td><td>0.743 &plusmn; 0.166</td><td>0.904</td><td>0.752</td><td>0.842</td><td><strong>0.941</strong></td></tr>
+        <tr><td>conv1d_only</td><td>140,805</td><td>0.722 &plusmn; 0.187</td><td>0.891</td><td>0.717</td><td>0.812</td><td>0.911</td></tr>
+        <tr><td>uni_lstm</td><td>264,837</td><td>0.829 &plusmn; 0.136</td><td><strong>0.925</strong></td><td>0.780</td><td>0.811</td><td>0.938</td></tr>
+        <tr><td>bilstm_no_fpn</td><td>520,325</td><td>0.807 &plusmn; 0.169</td><td>0.918</td><td><strong>0.823</strong></td><td>0.801</td><td>0.936</td></tr>
+        <tr><td><strong>temporal_fpn_bilstm (proposed)</strong></td><td>816,517</td><td><strong>0.847 &plusmn; 0.149</strong></td><td>0.922</td><td>0.806</td><td>0.822</td><td>0.931</td></tr>
+      </tbody>
+    </table>
+
+    <figure style="margin: 1.5rem 0;">
+      <img src="../Visualisations/ablation_macro_f1.png" alt="Horizontal bar chart of macro F1 by temporal head variant with one standard deviation error bars" style="width:100%;max-width:720px;display:block;border:1px solid var(--rule);background:#fff">
+      <figcaption style="font-family: var(--mono); font-size: 0.72rem; color: var(--muted); margin-top: 0.5rem;">Figure 2 &mdash; Macro F1 by head variant, leave-one-video-out mean with one standard deviation error bars. The error bars overlap across every variant.</figcaption>
+    </figure>
+
+    <div class="discussion-box" style="border-left-color: var(--accent2); background: #fdf4f1;">
+      <h4>What this table does not establish</h4>
+      <p>The proposed head comes first on the headline metric, but the result should not be overclaimed, for three reasons visible in the table itself. <strong>The standard deviation (&plusmn;0.149) is an order of magnitude larger than the gap between first and second place</strong> (0.847 versus 0.829, a difference of 0.018). <strong>Every metric picks a different winner</strong> &mdash; fold-mean macro F1 favours the proposed head, pooled accuracy favours <code>uni_lstm</code>, pooled macro F1 favours <code>bilstm_no_fpn</code>, and weighted mAP favours <code>mean_pool_mlp</code>, the variant with no temporal modelling whatsoever. And <strong><code>conv1d_only</code> scores below <code>mean_pool_mlp</code></strong>, which inverts the ordering one would predict from capacity alone. With 7 Trucks and 9 Cyclists in the entire dataset, a single fold can hinge on one tracklet, and nine such folds cannot resolve differences of 0.02. The defensible conclusion is that <em>all five heads land in the same band and this dataset cannot separate them</em>.</p>
+    </div>
+
+    <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">4.5 Discussion</h3>
+
+    <div class="discussion-box">
+      <h4>Finding 1 &mdash; The model clears the majority baseline, and by how much is the real result</h4>
+      <p>Pooled accuracy of 92.2% sits 12 points above the 80.2% always-Car baseline, and more importantly the macro F1 of 0.81 shows the rare classes are being predicted rather than suppressed. Inverse-frequency class weighting is what makes this possible: an unweighted loss on this distribution is minimised by collapsing onto Car, which is the failure mode the earlier version of this pipeline exhibited (recall 1.00 on Car, 0.00 on everything rare).</p>
+    </div>
+
+    <div class="discussion-box">
+      <h4>Finding 2 &mdash; Car&ndash;Van is the dominant and most structural error</h4>
+      <p>Fifteen of 23 total errors are Car&ndash;Van confusions. This is the expected failure: vans and estate cars share silhouettes in a 112&times;112 crop and overlap substantially in 3D box dimensions, and the KITTI boundary between the two is partly a labelling convention rather than a geometric fact. Van's AP of 0.664 is the lowest of the five classes despite Van being the second most common, which indicates the difficulty is genuine ambiguity rather than data scarcity.</p>
+    </div>
+
+    <div class="discussion-box">
+      <h4>Finding 3 &mdash; Cyclist recall is the weakest point, on nine examples</h4>
+      <p>Cyclist recall of 0.56 is the lowest figure in the per-class table: five of nine correct, three predicted Pedestrian and one Car. Pedestrian and Cyclist are genuinely close in this representation &mdash; similar crop scale, similar box dimensions, and motion that differs mainly in speed. The FPN's P5 level (dilation 4, 9-frame receptive field) is the component intended to separate them through motion periodicity, but Section 4.4 gives no evidence that it succeeds: removing the pyramid does not degrade these classes in a way the folds can resolve. With nine Cyclist tracklets in the dataset, this cannot be settled here.</p>
+    </div>
+
+    <div class="discussion-box">
+      <h4>Finding 4 &mdash; Fold variance exceeds the architectural differences</h4>
+      <p>Macro F1 across folds spans 0.593 to 1.000 for a single fixed architecture. That spread is produced entirely by which video is held out &mdash; its size, its class composition, and whether the rare classes appear in it at all. Any architectural comparison whose effect size is smaller than that spread is unmeasurable on this data, which covers every comparison in Section 4.4.</p>
+    </div>
+
+    <div class="discussion-box">
+      <h4>Finding 5 &mdash; What has not been measured</h4>
+      <p>Three claims a reader might expect are deliberately absent. <strong>End-to-end fine-tuning has not been run to completion</strong>: the three-stage schedule of Section 3.4 is implemented and smoke-tested (0.63&nbsp;GB peak VRAM at batch size 4), but every result above comes from the frozen backbone, so the contribution of unfreezing <code>layer3</code> and <code>layer4</code> is unknown. <strong>No modality ablation was run</strong>: the model supports a geometry-only configuration via <code>use_visual=False</code>, but it was not swept, so no claim is made about what the visual branch contributes over geometry alone. <strong>Single seed per fold</strong>: each fold is trained once at seed 42, so none of the standard deviations include seed variance.</p>
+    </div>
   </section>
 
   <!-- 5. CONCLUSION -->
@@ -1004,62 +1098,81 @@
     <div class="section-label">Section 05</div>
     <h2>Conclusion &amp; Future Work</h2>
 
-    <p>This project presented a complete end-to-end pipeline for multi-class object classification in autonomous driving scenarios, combining 3D LiDAR tracklet geometry with 2D camera visual features via a Bidirectional LSTM temporal classifier trained and evaluated on the KITTI dataset. The key findings are:</p>
+    <p>This report presented a multi-modal tracklet classification pipeline for KITTI raw sequences, combining a Kinetics-400 pretrained 3D ResNet-18 over per-object crop clips with a geometry and motion branch, fused through a dilated Temporal FPN and a padding-aware stacked BiLSTM. Evaluated by leave-one-video-out cross-validation over all nine sequences, it reaches <strong>92.2% pooled accuracy and 0.81 pooled macro F1 over 293 tracklets</strong>, against a majority-class baseline of 80.2%. The measured conclusions are:</p>
 
-    <ul style="padding-left:1.5rem; max-width:68ch; margin-bottom:1.5rem; color:#2d2a27;">
-      <li style="margin-bottom:0.6rem">Multi-modal fusion of spatial (LiDAR) and visual (FPN camera) features consistently outperforms unimodal approaches, with the largest gains on small, visually similar classes (Pedestrian and Cyclist).</li>
-      <li style="margin-bottom:0.6rem">The Temporal FPN block provides measurable additional benefit over the Conv1D prefix alone, particularly for minority-class disambiguation, by capturing multi-scale gait and motion periodicity patterns across dilation levels P3/P4/P5.</li>
-      <li style="margin-bottom:0.6rem">The Bidirectional LSTM is the most effective temporal classifier for this task, outperforming unidirectional and non-recurrent baselines by leveraging both past and future context within the 32-frame window.</li>
-      <li style="margin-bottom:0.6rem">Van/Truck and Pedestrian/Cyclist class boundaries remain the primary sources of classification error, reflecting fundamental ambiguity in both geometric and visual feature spaces for these classes.</li>
-    </ul>
+    <p><strong>1.</strong> The pipeline classifies all five classes rather than collapsing onto the majority. Inverse-frequency class weighting, combined with end-to-end masking so that padding never enters a gradient, is what produces usable recall on classes with 7 to 12 examples.</p>
+
+    <p><strong>2.</strong> The residual error is concentrated in Car&ndash;Van, which accounts for 15 of 23 errors, and in Cyclist recall. The vehicle and vulnerable-road-user groups are almost never confused with one another.</p>
+
+    <p><strong>3.</strong> <em>The five temporal heads cannot be separated on this dataset.</em> The proposed Temporal FPN + BiLSTM leads on fold-mean macro F1, but by 0.018 against a fold standard deviation of 0.149, and three other metrics each crown a different variant. The honest reading is that the architectural comparison is below this dataset's resolution &mdash; not that the pyramid is worthless, and not that it is proven.</p>
+
+    <p><strong>4.</strong> Fold variance (0.593 to 1.000 macro F1 for one fixed architecture) is the dominant source of uncertainty in every number reported here. Reducing it requires more data or more sequences, not a better head.</p>
 
     <h3 style="font-family: var(--serif); font-size: 1.2rem; color: var(--accent); margin: 1.5rem 0 0.75rem; font-weight: 700;">Avenues for Future Investigation</h3>
 
+    <p>These are ordered by what the measurements above actually justify, rather than by architectural novelty.</p>
+
     <div class="future-grid">
       <div class="future-card">
-        <div class="fc-icon">🔺</div>
-        <h4>Deeper Temporal FPN (P6/P7 Levels)</h4>
-        <p>The current FPN uses three dilation levels (1/2/4). Adding P6 (dilation 8, 17-frame receptive field) and P7 (dilation 16) would extend the multi-scale range to capture longer-horizon motion patterns such as lane-change manoeuvres in trucks and vans — the current pipeline's most confused pair. Computationally cheap given the 1-D formulation.</p>
+        <div class="fc-icon">&#9654;</div>
+        <h4>Complete the end-to-end fine-tuning run</h4>
+        <p>The three-stage unfreezing schedule is implemented, smoke-tested and cheap on VRAM, but has never been run to convergence. It is the single largest unmeasured quantity in this report: all current results come from a frozen Kinetics backbone that has never seen a KITTI crop. This is the highest-value next step and requires no new code.</p>
       </div>
       <div class="future-card">
-        <div class="fc-icon">🔀</div>
-        <h4>Attention-Based Cross-Modal Fusion</h4>
-        <p>Replacing feature concatenation with a cross-attention mechanism (as in 3D Dual-Fusion) would allow the model to learn which visual regions are most informative for a given LiDAR context, particularly beneficial for Van/Truck disambiguation. The FPN's multi-scale feature maps are a natural input to multi-head cross-attention.</p>
+        <div class="fc-icon">&#8635;</div>
+        <h4>Repeated-seed cross-validation</h4>
+        <p>Each fold is currently trained once. Repeating the nine folds across several seeds would separate seed variance from fold variance and establish whether any head difference survives &mdash; the prerequisite for making any architectural claim at all from this data.</p>
       </div>
       <div class="future-card">
-        <div class="fc-icon">🌊</div>
-        <h4>Point Cloud Backbone (PointNet++)</h4>
-        <p>Replacing the 9-D hand-crafted geometry features with a learned point cloud encoder such as PointNet++ would provide richer 3D structural descriptors. This is a particularly worthwhile avenue as it would substantially improve minority class performance without increasing the Temporal FPN or LSTM complexity.</p>
+        <div class="fc-icon">&#9674;</div>
+        <h4>Modality ablation</h4>
+        <p>The model already supports a geometry-only configuration. Sweeping geometry-only against visual-only against fused would quantify what the 3D ResNet contributes over box dimensions and motion alone &mdash; a claim the previous revision of this report asserted without measuring.</p>
       </div>
       <div class="future-card">
-        <div class="fc-icon">🔭</div>
-        <h4>Variable-Length Tracklet Handling</h4>
-        <p>The current fixed 32-frame window discards tracklets shorter than 32 frames and truncates longer ones. A masked sequence approach with dynamic padding, or a hierarchical pooling strategy, would allow all tracklets to contribute to training without information loss.</p>
+        <div class="fc-icon">&#9679;</div>
+        <h4>More sequences</h4>
+        <p>Seven Trucks and nine Cyclists is the binding constraint on every conclusion here. Extending beyond the nine sequences in <code>data/</code> &mdash; the KITTI raw set is far larger &mdash; would do more for the reliability of these numbers than any change to the architecture.</p>
       </div>
       <div class="future-card">
-        <div class="fc-icon">⚡</div>
-        <h4>Causal FPN for Real-Time Inference</h4>
-        <p>The current Temporal FPN uses non-causal dilated convolutions that look both forward and back in time. Constraining all convolutions to causal (left-padded) form and pairing with a forward-only LSTM would enable real-time streaming inference — essential for deployment in an actual autonomous driving stack.</p>
+        <div class="fc-icon">&#9650;</div>
+        <h4>Deeper temporal pyramid (P6/P7)</h4>
+        <p>Adding dilations of 8 and 16 would extend the receptive field to 17 and 33 frames, covering the full window. Cheap in the 1-D formulation, but worth attempting only once the evaluation can resolve the difference it makes.</p>
       </div>
       <div class="future-card">
-        <div class="fc-icon">⚖️</div>
-        <h4>Class-Balanced Training Strategies</h4>
-        <p>Focal loss, class-weighted cross-entropy, or oversampling of minority classes (Van, Truck, Cyclist) would directly address the dominant source of confusion observed in the confusion matrix. This is a straightforward and high-value improvement path that is orthogonal to architectural changes.</p>
+        <div class="fc-icon">&#8644;</div>
+        <h4>Attention-based cross-modal fusion</h4>
+        <p>Replacing concatenation with cross-attention between the visual and geometry streams, as in 3D Dual-Fusion (Kim et al., 2022), would let the model weight appearance against geometry per timestep. The capacity cost is substantial relative to 293 training examples, so this follows the data, not the other way round.</p>
+      </div>
+      <div class="future-card">
+        <div class="fc-icon">&#9889;</div>
+        <h4>Causal variant for streaming inference</h4>
+        <p>The dilated convolutions and the bidirectional recurrence both look forward in time, so the current model is inherently offline. Left-padded causal convolutions paired with the existing <code>uni_lstm</code> head would give a deployable variant, and Section 4.4 suggests the accuracy cost would be hard to detect.</p>
+      </div>
+      <div class="future-card">
+        <div class="fc-icon">&#9636;</div>
+        <h4>Learned point-cloud encoder</h4>
+        <p>The geometry branch uses the annotated box pose and dimensions rather than the raw Velodyne returns. A PointNet++-style encoder over the points inside each box would provide genuine 3D structure, which is most likely to help exactly where the model is weakest: Van against Car.</p>
       </div>
     </div>
-
-    <p>These avenues are all technically feasible and directly motivated by observed failure modes of the current system. Extending the Temporal FPN to deeper pyramid levels (P6/P7) and replacing hand-crafted geometry with a PointNet++ encoder are judged to offer the highest expected performance gains per unit of implementation effort, and are therefore recommended as priority next steps.</p>
   </section>
-
-  <!-- REFERENCES -->
   <section class="section references" id="references">
     <div class="section-label">References</div>
     <h2>References</h2>
     <ol>
       <li>
+        <span class="ref-authors">Bertasius, G., Wang, H. and Torresani, L.</span> (2021)
+        '<span class="ref-title">Is space-time attention all you need for video understanding?</span>',
+        <span class="ref-venue">Proceedings of the 38th International Conference on Machine Learning (ICML), pp. 813–824.</span>
+      </li>
+      <li>
         <span class="ref-authors">Chen, X., Ma, H., Wan, J., Li, B. and Xia, T.</span> (2017)
         '<span class="ref-title">Multi-view 3D object detection network for autonomous driving</span>',
         <span class="ref-venue">Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR), Honolulu, HI, pp. 1907–1915.</span>
+      </li>
+      <li>
+        <span class="ref-authors">Deo, N. and Trivedi, M.M.</span> (2018)
+        '<span class="ref-title">Convolutional social pooling for vehicle trajectory prediction</span>',
+        <span class="ref-venue">Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW), Salt Lake City, UT, pp. 1468–1476.</span>
       </li>
       <li>
         <span class="ref-authors">Geiger, A., Lenz, P. and Urtasun, R.</span> (2012)
@@ -1072,9 +1185,19 @@
         <span class="ref-venue">International Journal of Robotics Research, 32(11), pp. 1231–1237. Available at: https://doi.org/10.1177/0278364913491297.</span>
       </li>
       <li>
-        <span class="ref-authors">Huang, J., Huang, G., Zhu, Z., Ye, Y. and Du, D.</span> (2021)
-        '<span class="ref-title">TimeSformer: Is space-time attention all you need for video understanding?</span>',
-        <span class="ref-venue">Proceedings of the 38th International Conference on Machine Learning (ICML), pp. 4464–4474.</span>
+        <span class="ref-authors">Hara, K., Kataoka, H. and Satoh, Y.</span> (2018)
+        '<span class="ref-title">Can spatiotemporal 3D CNNs retrace the history of 2D CNNs and ImageNet?</span>',
+        <span class="ref-venue">Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), Salt Lake City, UT, pp. 6546–6555.</span>
+      </li>
+      <li>
+        <span class="ref-authors">He, K., Zhang, X., Ren, S. and Sun, J.</span> (2016)
+        '<span class="ref-title">Deep residual learning for image recognition</span>',
+        <span class="ref-venue">Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR), Las Vegas, NV, pp. 770–778. Available at: https://doi.org/10.1109/CVPR.2016.90.</span>
+      </li>
+      <li>
+        <span class="ref-authors">Kay, W., Carreira, J., Simonyan, K., Zhang, B., Hillier, C., Vijayanarasimhan, S., Viola, F., Green, T., Back, T., Natsev, P., Suleyman, M. and Zisserman, A.</span> (2017)
+        '<span class="ref-title">The Kinetics human action video dataset</span>',
+        <span class="ref-venue">arXiv preprint arXiv:1705.06950. Available at: https://arxiv.org/abs/1705.06950.</span>
       </li>
       <li>
         <span class="ref-authors">Kim, S., Park, J., Han, B. and Kim, J.</span> (2022)
@@ -1097,19 +1220,14 @@
         <span class="ref-venue">Proceedings of the IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS), pp. 7138–7145. Also available at: https://arxiv.org/abs/2009.00784.</span>
       </li>
       <li>
-        <span class="ref-authors">Ren, S., He, K., Girshick, R. and Sun, J.</span> (2015)
-        '<span class="ref-title">Faster R-CNN: Towards real-time object detection with region proposal networks</span>',
-        <span class="ref-venue">Advances in Neural Information Processing Systems (NeurIPS), 28, pp. 91–99.</span>
-      </li>
-      <li>
         <span class="ref-authors">Schuster, M. and Paliwal, K.K.</span> (1997)
         '<span class="ref-title">Bidirectional recurrent neural networks</span>',
         <span class="ref-venue">IEEE Transactions on Signal Processing, 45(11), pp. 2673–2681. Available at: https://doi.org/10.1109/78.650093.</span>
       </li>
       <li>
-        <span class="ref-authors">Yurtsever, E., Lambert, J., Carballo, A. and Takeda, K.</span> (2020)
-        '<span class="ref-title">A survey of autonomous driving: Common practices and emerging technologies</span>',
-        <span class="ref-venue">IEEE Access, 8, pp. 58443–58469. Available at: https://doi.org/10.1109/ACCESS.2020.2983149.</span>
+        <span class="ref-authors">Tran, D., Wang, H., Torresani, L., Ray, J., LeCun, Y. and Paluri, M.</span> (2018)
+        '<span class="ref-title">A closer look at spatiotemporal convolutions for action recognition</span>',
+        <span class="ref-venue">Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), Salt Lake City, UT, pp. 6450–6459.</span>
       </li>
       <li>
         <span class="ref-authors">Zhang, X., Guo, H., Li, S. and Chen, L.</span> (2023)
@@ -1121,10 +1239,11 @@
 
   <!-- FOOTER -->
   <footer style="padding: 2rem 4rem; background: var(--ink); color: #5a7fa0; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em;">
-    <span>3D Multi-Modal Tracklet Pipeline v13 — Technical Report &nbsp;·&nbsp; Temporal FPN + Bi-LSTM &nbsp;·&nbsp; KITTI Dataset &nbsp;·&nbsp; Harvard Citation Style</span>
+    <span>3D ResNet + Temporal FPN + BiLSTM &nbsp;·&nbsp; Technical Report, revised December 2026 &nbsp;·&nbsp; KITTI raw, 293 tracklets &nbsp;·&nbsp; results from runs/cv_temporal_fpn_bilstm.json and runs/ablation.json &nbsp;·&nbsp; Harvard Citation Style</span>
   </footer>
 
 </main>
+
 
 <script>
   // Active sidebar link on scroll

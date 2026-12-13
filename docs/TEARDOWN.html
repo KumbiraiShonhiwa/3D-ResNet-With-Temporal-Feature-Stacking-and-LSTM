@@ -340,7 +340,7 @@
   <p class="standfirst">What was broken, why it was broken, what replaced it, and how each claim was verified. Written to be read start to finish.</p>
   <div class="meta-strip">
     <span><b>Branch</b> rebuild/3d-resnet-pipeline</span>
-    <span><b>Commit</b> e7144a4</span>
+    <span><b>Commit</b> 9ca4f63</span>
     <span><b>Diff</b> +2,620 / −128,620</span>
   </div>
 </header>
@@ -788,7 +788,7 @@ for stage in STAGE_CONFIG:
     <h2>Real numbers, and how to read them honestly</h2>
   </div>
 
-  <p>Every figure below was produced by a run in this session and is stored in <code>runs/ablation.json</code>. Nine folds, all five heads, identical protocol.</p>
+  <p>Every figure below was produced by a run in this repository and is stored in <code>runs/ablation.json</code>. Nine folds, all five heads, identical protocol. The proposed head was subsequently re-run on its own via <code>--mode cv</code>, reproducing the ablation row exactly — same seed, same folds — and that run additionally writes the pooled classification report and confusion matrices to <code>runs/cv_temporal_fpn_bilstm.json</code> and <code>docs/Visualisations/confusion_matrix_lovo*.png</code>.</p>
 
   <div class="table-scroll">
     <table>
@@ -864,8 +864,8 @@ for stage in STAGE_CONFIG:
   <p>For context, the actual old run produced 88.89% accuracy and macro F1 of <b>0.40</b> on 27 samples — against a claimed 84.2% macro F1. The gap between 0.40 and 0.84 is the distance between "the minority classes all failed" and "the model works".</p>
 
   <div class="note">
-    <span class="note-title">Status</span>
-    <p>The reports are <b>not yet rewritten</b> — deliberately. Now that the ablation and MNIST runs have finished, the measured numbers in Part 7 are what will replace them. Writing them earlier would have meant swapping one set of unverified figures for another.</p>
+    <span class="note-title">Status — resolved</span>
+    <p><b><code>docs/Technical Reports/technical_report_v2.html</code> has now been rewritten against the measured runs.</b> Its methodology describes the pipeline that exists — 3D ResNet backbone, per-object crops, 17-channel geometry branch, masked recurrence, leave-one-video-out protocol — and every figure in its Results section traces to <code>runs/cv_temporal_fpn_bilstm.json</code> or <code>runs/ablation.json</code>. It opens with a revision note stating plainly that the previous figures were never measured, and it carries the Part 7 caveat forward: the head comparison is below this dataset's resolution. The earlier <code>technical_report.html</code> is left untouched as the historical artefact this teardown is about.</p>
   </div>
 </section>
 
@@ -947,8 +947,9 @@ python -m src.mnist                     # the MNIST study</pre>
   </div>
 
   <ul>
-    <li><b>The technical reports are not rewritten.</b> The measured numbers now exist; folding them in, with the correct methodology description, is the next step.</li>
-    <li><b>End-to-end fine-tuning has not been run to completion.</b> Only the smoke test has exercised that path. The Part 7 results all come from the frozen-backbone route, which is stated rather than glossed.</li>
+    <li><b>End-to-end fine-tuning has not been run to completion.</b> Only the smoke test has exercised that path. The Part 7 results all come from the frozen-backbone route, which is stated rather than glossed. This is now the largest unmeasured quantity in the project: no result anywhere reflects a backbone that has seen a KITTI crop.</li>
+    <li><b>No modality ablation.</b> <code>TrackletClassifier</code> accepts <code>use_visual=False</code>, but geometry-only against fused was never swept, so what the 3D ResNet contributes over box dimensions and motion alone is still unknown.</li>
+    <li><b>One seed per fold.</b> Every fold trains once at seed 42, so the reported standard deviations are fold variance only and contain no seed variance.</li>
     <li><b>Git history still contains <code>node_modules</code>.</b> Awaiting your decision on a force-push.</li>
     <li><b>Untracked files left alone:</b> <code>Task1.txt</code>, <code>Task2.txt</code> (stale dumps of the old broken notebooks) and several <code>docs/</code> assets, all untracked before this work began.</li>
   </ul>
@@ -960,7 +961,7 @@ python -m src.mnist                     # the MNIST study</pre>
 </section>
 
 <hr class="end">
-<p class="closing">Branch <code>rebuild/3d-resnet-pipeline</code> · commit <code>e7144a4</code> · figures in <code>docs/Visualisations/</code> · raw results in <code>runs/ablation.json</code> and <code>runs/mnist.json</code>.</p>
+<p class="closing">Branch <code>rebuild/3d-resnet-pipeline</code> · commit <code>9ca4f63</code> · figures in <code>docs/Visualisations/</code> · raw results in <code>runs/cv_temporal_fpn_bilstm.json</code>, <code>runs/ablation.json</code> and <code>runs/mnist.json</code>.</p>
 
 </div>
 </body>

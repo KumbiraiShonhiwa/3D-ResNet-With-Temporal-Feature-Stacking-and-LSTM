@@ -83,8 +83,10 @@ notebooks/
   KITTI_Model.ipynb  # thin driver over src/
   MNIST_Model.ipynb
 docs/
-  Technical Reports/ # written report
+  Technical Reports/ # technical_report_v2.html — current, measured
+  TEARDOWN.html      # what the original pipeline got wrong and what replaced it
   Visualisations/    # generated figures
+runs/                # measured results as JSON; these back the report
 ```
 
 ---
@@ -154,6 +156,63 @@ are held in `eval()` so their BatchNorm running statistics do not keep drifting.
   fact that two of the five classes are absent from it.
 * Per-class average precision is reported as *not measurable* rather than 0.0
   when a split contains no positive example of a class.
+
+---
+
+## Results
+
+Leave-one-video-out over all nine sequences, proposed head
+(`temporal_fpn_bilstm`), frozen backbone. Raw output in
+`runs/cv_temporal_fpn_bilstm.json`.
+
+| Metric | Value |
+|--------|-------|
+| Pooled accuracy (n=293) | **0.922** |
+| Macro F1, fold mean ± sd | **0.847 ± 0.149** |
+| Pooled macro F1 | 0.806 |
+| Pooled macro mAP | 0.822 |
+| Majority-class baseline | 0.802 |
+
+Per class, pooled across folds:
+
+| Class | Precision | Recall | F1 | AP | Support |
+|-------|-----------|--------|----|----|---------|
+| Car | 0.97 | 0.96 | 0.96 | 0.978 | 235 |
+| Van | 0.70 | 0.77 | 0.73 | 0.664 | 30 |
+| Truck | 0.86 | 0.86 | 0.86 | 0.889 | 7 |
+| Pedestrian | 0.73 | 0.92 | 0.81 | 0.853 | 12 |
+| Cyclist | 0.83 | 0.56 | 0.67 | 0.725 | 9 |
+
+Fifteen of the 23 total errors are Car↔Van confusions. The vehicle and
+vulnerable-road-user groups are almost never confused with one another.
+
+### Head ablation
+
+Nine folds each, identical data and schedule; from `runs/ablation.json`.
+
+| Head | Params | Macro F1 (fold mean ± sd) | Pooled acc | Pooled macro F1 | Weighted mAP |
+|------|--------|---------------------------|------------|-----------------|--------------|
+| `mean_pool_mlp` | 25,349 | 0.743 ± 0.166 | 0.904 | 0.752 | **0.941** |
+| `conv1d_only` | 140,805 | 0.722 ± 0.187 | 0.891 | 0.717 | 0.911 |
+| `uni_lstm` | 264,837 | 0.829 ± 0.136 | **0.925** | 0.780 | 0.938 |
+| `bilstm_no_fpn` | 520,325 | 0.807 ± 0.169 | 0.918 | **0.823** | 0.936 |
+| `temporal_fpn_bilstm` | 816,517 | **0.847 ± 0.149** | 0.922 | 0.806 | 0.931 |
+
+**Read this table carefully.** The proposed head leads on fold-mean macro F1,
+but by 0.018 against a fold standard deviation of 0.149, and each of the other
+three metrics crowns a different variant. With 7 Trucks and 9 Cyclists in the
+whole dataset, nine folds cannot resolve differences of that size. The
+defensible claim is that all five heads land in the same band and this dataset
+cannot separate them.
+
+**Not measured:** end-to-end fine-tuning has only been smoke-tested, so every
+number above comes from the frozen backbone; there is no modality ablation; and
+each fold is trained once at seed 42, so the standard deviations contain no seed
+variance.
+
+The MNIST study (`runs/mnist.json`) reaches 98.55% / 99.18% / 99.53% on the
+official 10,000-image test set for `ShallowCNN`, `DualBlockCNN` and
+`DeepRegularisedCNN` respectively.
 
 ---
 
