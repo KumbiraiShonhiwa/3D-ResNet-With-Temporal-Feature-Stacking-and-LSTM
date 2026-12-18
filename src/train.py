@@ -29,8 +29,8 @@ from src.config import (BATCH_SIZE, CANONICAL_SPLIT, CLASS_NAMES, DATA_DIR,
                         EARLY_STOPPING_PATIENCE, MAX_EPOCHS, NUM_CLASSES,
                         NUM_WORKERS, RUNS_DIR, SEED, STAGE_LEARNING_RATES,
                         TARGET_FRAMES, VIDEO_NAMES)
-from src.dataset import (IMAGENET_MEAN, IMAGENET_STD, CachedTracklet,
-                         TrackletDataset, compute_geometry_stats, index_cache)
+from src.dataset import (IMAGENET_MEAN, IMAGENET_STD, TrackletDataset,
+                         compute_geometry_stats, index_cache)
 from src.evaluate import predict, summarise
 from src.lstm_head import HEAD_VARIANTS, build_head
 from src.model_3dresnet import R3DBackbone, TrackletClassifier
@@ -61,6 +61,28 @@ def class_weights(labels: np.ndarray, device) -> torch.Tensor:
 # --------------------------------------------------------------------------
 # Frozen-backbone embedding cache
 # --------------------------------------------------------------------------
+def load_embedding_arrays(records: list[dict]) -> list[dict]:
+    """Decompress every cached embedding once and keep it in memory.
+
+    The whole embedding cache is ~37 MB on disk and well under 200 MB resident,
+    but the original loader reopened a compressed ``.npz`` on every __getitem__.
+    A 9-fold sweep at 40 epochs over 293 tracklets is ~10,400 decompressions per
+    head, which is why a fold took ~5 minutes of almost pure I/O. Reading each
+    file once makes the frozen-backbone sweeps cheap enough to run a modality
+    ablation and a multi-seed sweep over them.
+    """
+    for record in records:
+        if "arrays" in record:
+            continue
+        with np.load(record["path"]) as data:
+            record["arrays"] = (
+                data["features"].astype(np.float32),   # (K, 512, T)
+                data["geometry"].astype(np.float32),   # (K, T, 17)
+                data["mask"].astype(bool),             # (K, T)
+            )
+    return records
+
+
 class EmbeddingDataset(Dataset):
     """Serves precomputed r3d_18 features; one sample per tracklet.
 
@@ -78,10 +100,7 @@ class EmbeddingDataset(Dataset):
 
     def __getitem__(self, idx):
         record = self.records[idx]
-        with np.load(record["path"]) as data:
-            features = data["features"]      # (K, 512, T)
-            geometry = data["geometry"]      # (K, T, 17)
-            mask = data["mask"]              # (K, T)
+        features, geometry, mask = record["arrays"]
 
         k = int(np.random.randint(len(features))) if self.train else 0
         geom = geometry[k].astype(np.float32).copy()
@@ -155,28 +174,56 @@ def precompute_embeddings(entries, device, overwrite: bool = False) -> list[dict
 
 
 class EmbeddedClassifier(nn.Module):
-    """Head-only model consuming precomputed backbone features."""
+    """Head-only model consuming precomputed backbone features.
 
-    def __init__(self, head: str, visual_dim: int = 128, geometry_dim: int = 64):
+    ``use_visual`` and ``use_geometry`` select the modality ablation. A branch
+    that is switched off is not built at all, rather than zeroed: feeding zeros
+    through a BatchNorm and concatenating the result still gives the head
+    trainable parameters on that path, which would understate the gap between a
+    single modality and the fusion.
+    """
+
+    def __init__(self, head: str, visual_dim: int = 128, geometry_dim: int = 64,
+                 use_visual: bool = True, use_geometry: bool = True):
         super().__init__()
+        if not (use_visual or use_geometry):
+            raise ValueError("at least one of use_visual/use_geometry must be set")
         from src.config import NUM_GEOMETRY_FEATURES
+        self.use_visual = use_visual
+        self.use_geometry = use_geometry
+
         self.visual_proj = nn.Sequential(
             nn.Conv1d(R3DBackbone.OUT_CHANNELS, visual_dim, 1),
             nn.BatchNorm1d(visual_dim),
             nn.ReLU(inplace=True),
-        )
+        ) if use_visual else None
         self.geometry_encoder = nn.Sequential(
             nn.Conv1d(NUM_GEOMETRY_FEATURES, geometry_dim, 3, padding=1),
             nn.BatchNorm1d(geometry_dim),
             nn.ReLU(inplace=True),
-        )
-        self.head = build_head(head, visual_dim + geometry_dim)
+        ) if use_geometry else None
+
+        fused_dim = (visual_dim if use_visual else 0) + (geometry_dim if use_geometry else 0)
+        self.head = build_head(head, fused_dim)
 
     def forward(self, features, geometry, mask):
-        fused = torch.cat([self.visual_proj(features),
-                           self.geometry_encoder(geometry.transpose(1, 2))], dim=1)
+        branches = []
+        if self.use_visual:
+            branches.append(self.visual_proj(features))
+        if self.use_geometry:
+            branches.append(self.geometry_encoder(geometry.transpose(1, 2)))
+
+        fused = torch.cat(branches, dim=1) if len(branches) > 1 else branches[0]
         fused = fused * mask.unsqueeze(1).to(fused.dtype)
         return self.head(fused, mask)
+
+
+# Modality configurations for the ablation, named as they are reported.
+MODALITY_VARIANTS = {
+    "fused": {"use_visual": True, "use_geometry": True},
+    "visual_only": {"use_visual": True, "use_geometry": False},
+    "geometry_only": {"use_visual": False, "use_geometry": True},
+}
 
 
 @torch.no_grad()
@@ -193,20 +240,19 @@ def predict_embedded(model, loader, device):
 
 
 def train_embedded_head(head_name, train_records, test_records, device,
-                        epochs: int = 40, lr: float = 1e-3, batch_size: int = 16):
+                        epochs: int = 40, lr: float = 1e-3, batch_size: int = 16,
+                        use_visual: bool = True, use_geometry: bool = True):
     """Train one head on cached features; return metrics on the held-out video."""
     train_labels = np.array([r["label"] for r in train_records])
-
-    stats_entries = [CachedTracklet(path=r["path"], label=r["label"], video=r["video"],
-                                    length=0, n_valid=1) for r in train_records]
-    geometry_stats = _embedding_geometry_stats(stats_entries)
+    geometry_stats = _embedding_geometry_stats(train_records)
 
     train_ds = EmbeddingDataset(train_records, train=True, geometry_stats=geometry_stats)
     test_ds = EmbeddingDataset(test_records, train=False, geometry_stats=geometry_stats)
     train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, drop_last=False)
     test_loader = DataLoader(test_ds, batch_size=batch_size, shuffle=False)
 
-    model = EmbeddedClassifier(head_name).to(device)
+    model = EmbeddedClassifier(head_name, use_visual=use_visual,
+                               use_geometry=use_geometry).to(device)
     criterion = nn.CrossEntropyLoss(weight=class_weights(train_labels, device))
     optimiser = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-4)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimiser, T_max=epochs)
@@ -226,13 +272,14 @@ def train_embedded_head(head_name, train_records, test_records, device,
     return summarise(probs, preds, labels), probs, preds, labels
 
 
-def _embedding_geometry_stats(entries):
+def _embedding_geometry_stats(records):
+    """Mean/std of the geometry channels over training records only."""
     chunks = []
-    for entry in entries:
-        with np.load(entry.path) as data:
-            geom, mask = data["geometry"][0], data["mask"][0]
-        if mask.any():
-            chunks.append(geom[mask])
+    for record in records:
+        _, geometry, mask = record["arrays"]
+        geom, m = geometry[0], mask[0]
+        if m.any():
+            chunks.append(geom[m])
     stacked = np.concatenate(chunks, axis=0)
     mean = stacked.mean(axis=0).astype(np.float32)
     std = stacked.std(axis=0).astype(np.float32)
@@ -240,7 +287,9 @@ def _embedding_geometry_stats(entries):
     return mean, std
 
 
-def leave_one_video_out(records, head_name, device, epochs: int = 40):
+def leave_one_video_out(records, head_name, device, epochs: int = 40,
+                        seed: int = SEED, use_visual: bool = True,
+                        use_geometry: bool = True, quiet: bool = False):
     """9-fold CV, one video held out per fold. Returns per-fold metrics + pooled."""
     fold_metrics, all_preds, all_labels, all_probs = [], [], [], []
 
@@ -250,22 +299,27 @@ def leave_one_video_out(records, head_name, device, epochs: int = 40):
         if not test_records:
             continue
 
-        set_seed(SEED)
+        set_seed(seed)
         metrics, probs, preds, labels = train_embedded_head(
-            head_name, train_records, test_records, device, epochs=epochs)
+            head_name, train_records, test_records, device, epochs=epochs,
+            use_visual=use_visual, use_geometry=use_geometry)
         metrics["video"] = video
         fold_metrics.append(metrics)
         all_probs.append(probs)
         all_preds.append(preds)
         all_labels.append(labels)
-        LOG.info("  %-9s n=%-3d acc=%.3f macroF1=%.3f", video, metrics["n"],
-                 metrics["accuracy"], metrics["macro_f1"])
+        if not quiet:
+            LOG.info("  %-9s n=%-3d acc=%.3f macroF1=%.3f", video, metrics["n"],
+                     metrics["accuracy"], metrics["macro_f1"])
 
     pooled_probs = np.concatenate(all_probs)
     pooled_preds = np.concatenate(all_preds)
     pooled_labels = np.concatenate(all_labels)
 
     return {
+        "seed": int(seed),
+        "use_visual": bool(use_visual),
+        "use_geometry": bool(use_geometry),
         "folds": fold_metrics,
         "macro_f1_mean": float(np.mean([m["macro_f1"] for m in fold_metrics])),
         "macro_f1_std": float(np.std([m["macro_f1"] for m in fold_metrics])),
@@ -273,6 +327,85 @@ def leave_one_video_out(records, head_name, device, epochs: int = 40):
         "accuracy_std": float(np.std([m["accuracy"] for m in fold_metrics])),
         "pooled": summarise(pooled_probs, pooled_preds, pooled_labels),
     }, pooled_probs, pooled_preds, pooled_labels
+
+
+def seed_sweep(records, head_name, device, seeds, epochs: int = 40,
+               use_visual: bool = True, use_geometry: bool = True):
+    """Repeat the whole leave-one-video-out protocol under several seeds.
+
+    The headline macro F1 of 0.847 +/- 0.149 was a standard deviation *across
+    folds* computed from a single seed per fold, so it mixes two sources of
+    variation and measures neither. This separates them:
+
+    * ``between_fold_std`` -- spread of the per-fold means, i.e. how much the
+      held-out video matters once seed noise is averaged out.
+    * ``within_fold_seed_std`` -- pooled spread across seeds inside a fold, i.e.
+      how much of a fold's score is initialisation luck.
+    * ``fold_std_per_seed`` -- the published statistic, recomputed once per
+      seed. Its spread says how reproducible the reported +/- 0.149 itself is.
+    """
+    per_seed, matrix = {}, []
+
+    for seed in seeds:
+        LOG.info("--- seed %d ---", seed)
+        summary, _, _, _ = leave_one_video_out(
+            records, head_name, device, epochs=epochs, seed=seed,
+            use_visual=use_visual, use_geometry=use_geometry, quiet=True)
+        per_seed[str(seed)] = summary
+        matrix.append([m["macro_f1"] for m in summary["folds"]])
+        LOG.info("seed %d: macroF1 %.3f +/- %.3f | pooled acc %.3f", seed,
+                 summary["macro_f1_mean"], summary["macro_f1_std"],
+                 summary["pooled"]["accuracy"])
+
+    # (folds, seeds)
+    matrix = np.asarray(matrix, dtype=float).T
+    videos = [m["video"] for m in per_seed[str(seeds[0])]["folds"]]
+
+    fold_means = matrix.mean(axis=1)
+    fold_std_per_seed = matrix.std(axis=0)          # the published statistic
+    within = np.sqrt(np.mean(matrix.var(axis=1)))   # pooled seed std
+
+    return {
+        "head": head_name,
+        "seeds": [int(s) for s in seeds],
+        "videos": videos,
+        "epochs": epochs,
+        "macro_f1_matrix": matrix.tolist(),
+        "grand_mean": float(matrix.mean()),
+        "between_fold_std": float(fold_means.std()),
+        "within_fold_seed_std": float(within),
+        "fold_std_per_seed": fold_std_per_seed.tolist(),
+        "fold_std_mean": float(fold_std_per_seed.mean()),
+        "fold_std_min": float(fold_std_per_seed.min()),
+        "fold_std_max": float(fold_std_per_seed.max()),
+        "pooled_accuracy_per_seed": [per_seed[str(s)]["pooled"]["accuracy"] for s in seeds],
+        "pooled_macro_f1_per_seed": [per_seed[str(s)]["pooled"]["macro_f1"] for s in seeds],
+        "per_seed": per_seed,
+    }
+
+
+def modality_ablation(records, head_name, device, epochs: int = 40,
+                      seeds=(SEED,)):
+    """Geometry-only vs visual-only vs fused, under the same LOVO protocol.
+
+    Run over several seeds where asked, because the differences between
+    modalities are only interpretable next to the seed noise measured above.
+    """
+    results = {}
+    for name, flags in MODALITY_VARIANTS.items():
+        LOG.info("--- modality: %s ---", name)
+        if len(seeds) == 1:
+            summary, probs, preds, labels = leave_one_video_out(
+                records, head_name, device, epochs=epochs, seed=seeds[0], **flags)
+        else:
+            sweep = seed_sweep(records, head_name, device, seeds, epochs=epochs, **flags)
+            summary = sweep["per_seed"][str(seeds[0])]
+            summary["seed_sweep"] = {k: v for k, v in sweep.items() if k != "per_seed"}
+        results[name] = summary
+        LOG.info("%s: macroF1 %.3f +/- %.3f | pooled acc %.3f", name,
+                 summary["macro_f1_mean"], summary["macro_f1_std"],
+                 summary["pooled"]["accuracy"])
+    return results
 
 
 # --------------------------------------------------------------------------
@@ -386,15 +519,109 @@ def train_end_to_end(train_entries, val_entries, device, head="temporal_fpn_bils
     return model, histories, stage_summaries, geometry_stats
 
 
+def _fold_validation_video(test_video: str) -> str:
+    """Pick the validation video for a fold: the next sequence in canonical order.
+
+    End-to-end training needs a validation split for early stopping and for the
+    best-checkpoint restore between stages, and it cannot be the held-out test
+    video without leaking it. Taking the next video in ``VIDEO_NAMES`` is
+    arbitrary but fixed, so every fold trains on seven videos and no fold ever
+    sees its own test sequence.
+    """
+    i = VIDEO_NAMES.index(test_video)
+    return VIDEO_NAMES[(i + 1) % len(VIDEO_NAMES)]
+
+
+def leave_one_video_out_end_to_end(entries, device, head="temporal_fpn_bilstm",
+                                   max_epochs: int = 30, stages=(1, 2, 3),
+                                   seed: int = SEED):
+    """The headline protocol with the backbone actually training.
+
+    Every published number for this project comes from a frozen Kinetics-400
+    backbone that has never seen a KITTI crop. This runs the same nine folds
+    with staged unfreezing so the two are directly comparable.
+    """
+    fold_results, all_probs, all_preds, all_labels = [], [], [], []
+
+    for test_video in VIDEO_NAMES:
+        val_video = _fold_validation_video(test_video)
+        test_entries = [e for e in entries if e.video == test_video]
+        val_entries = [e for e in entries if e.video == val_video]
+        train_entries = [e for e in entries
+                         if e.video not in (test_video, val_video)]
+        if not test_entries or not val_entries or not train_entries:
+            LOG.warning("skipping fold %s: empty train, val or test split", test_video)
+            continue
+
+        LOG.info("=== fold %s (val=%s, train=%d, test=%d) ===", test_video,
+                 val_video, len(train_entries), len(test_entries))
+        set_seed(seed)
+        t0 = time.time()
+        model, histories, stage_summaries, geometry_stats = train_end_to_end(
+            train_entries, val_entries, device, head=head, stages=stages,
+            max_epochs=max_epochs)
+
+        test_loader = DataLoader(
+            TrackletDataset(test_entries, augment=False, geometry_stats=geometry_stats),
+            batch_size=BATCH_SIZE, shuffle=False, num_workers=NUM_WORKERS)
+        probs, preds, labels = predict(model, test_loader, device)
+        metrics = summarise(probs, preds, labels)
+        metrics["video"] = test_video
+        metrics["val_video"] = val_video
+        metrics["stages"] = stage_summaries
+        metrics["minutes"] = round((time.time() - t0) / 60.0, 2)
+
+        fold_results.append(metrics)
+        all_probs.append(probs)
+        all_preds.append(preds)
+        all_labels.append(labels)
+        LOG.info("  %-9s n=%-3d acc=%.3f macroF1=%.3f (%.1f min)", test_video,
+                 metrics["n"], metrics["accuracy"], metrics["macro_f1"],
+                 metrics["minutes"])
+
+        del model, histories
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
+
+    pooled_probs = np.concatenate(all_probs)
+    pooled_preds = np.concatenate(all_preds)
+    pooled_labels = np.concatenate(all_labels)
+
+    return {
+        "head": head,
+        "seed": int(seed),
+        "stages": list(stages),
+        "max_epochs": max_epochs,
+        "protocol": "leave-one-video-out, end-to-end staged fine-tuning, "
+                    "validation video = next sequence in canonical order",
+        "folds": fold_results,
+        "macro_f1_mean": float(np.mean([m["macro_f1"] for m in fold_results])),
+        "macro_f1_std": float(np.std([m["macro_f1"] for m in fold_results])),
+        "accuracy_mean": float(np.mean([m["accuracy"] for m in fold_results])),
+        "accuracy_std": float(np.std([m["accuracy"] for m in fold_results])),
+        "total_minutes": round(sum(m["minutes"] for m in fold_results), 1),
+        "pooled": summarise(pooled_probs, pooled_preds, pooled_labels),
+    }, pooled_probs, pooled_preds, pooled_labels
+
+
 # --------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------
 def main():
     parser = argparse.ArgumentParser(description="Train the KITTI tracklet classifier")
     parser.add_argument("--mode", default="cv",
-                        choices=["cv", "ablation", "end2end", "smoke-test"])
+                        choices=["cv", "ablation", "modality", "seeds", "e2e-cv",
+                                 "end2end", "smoke-test"])
     parser.add_argument("--head", default="temporal_fpn_bilstm", choices=list(HEAD_VARIANTS))
     parser.add_argument("--epochs", type=int, default=40)
+    parser.add_argument("--seeds", type=int, nargs="+", default=[42, 43, 44, 45, 46],
+                        help="seeds for --mode seeds (and optionally --mode modality)")
+    parser.add_argument("--modality-seeds", type=int, default=1,
+                        help="how many of --seeds to use in --mode modality")
+    parser.add_argument("--max-epochs", type=int, default=30,
+                        help="per-stage epoch cap for --mode e2e-cv")
+    parser.add_argument("--bootstrap", type=int, default=2000,
+                        help="bootstrap resamples for per-class F1 intervals")
     parser.add_argument("--overwrite-embeddings", action="store_true")
     args = parser.parse_args()
 
@@ -416,10 +643,51 @@ def main():
             LOG.info("peak VRAM: %.2f GB", torch.cuda.max_memory_allocated() / 1e9)
         return
 
+    if args.mode == "e2e-cv":
+        from src.evaluate import (bootstrap_per_class_f1, plot_confusion_matrix,
+                                  plot_per_class_ci, text_report)
+        summary, probs, preds, labels = leave_one_video_out_end_to_end(
+            entries, device, head=args.head, max_epochs=args.max_epochs, seed=SEED)
+        LOG.info("end-to-end LOVO: macroF1 %.3f +/- %.3f | pooled accuracy %.3f "
+                 "(%.1f min total)", summary["macro_f1_mean"], summary["macro_f1_std"],
+                 summary["pooled"]["accuracy"], summary["total_minutes"])
+        print(text_report(preds, labels))
+
+        summary["bootstrap"] = bootstrap_per_class_f1(preds, labels,
+                                                      n_boot=args.bootstrap, seed=SEED)
+        save_json(summary, RUNS_DIR / f"e2e_cv_{args.head}.json")
+        plot_confusion_matrix(preds, labels,
+                              "End-to-end leave-one-video-out (pooled, n=293)",
+                              "confusion_matrix_lovo_end2end.png")
+        plot_per_class_ci(summary["bootstrap"], "per_class_f1_ci_end2end.png")
+        return
+
     LOG.info("precomputing frozen-backbone embeddings ...")
     t0 = time.time()
     records = precompute_embeddings(entries, device, overwrite=args.overwrite_embeddings)
+    load_embedding_arrays(records)
     LOG.info("embeddings ready for %d tracklets (%.1fs)", len(records), time.time() - t0)
+
+    if args.mode == "modality":
+        from src.evaluate import plot_modality
+        seeds = tuple(args.seeds[:max(1, args.modality_seeds)])
+        results = modality_ablation(records, args.head, device,
+                                    epochs=args.epochs, seeds=seeds)
+        save_json(results, RUNS_DIR / "modality_ablation.json")
+        plot_modality(results)
+        return
+
+    if args.mode == "seeds":
+        from src.evaluate import plot_seed_variance
+        sweep = seed_sweep(records, args.head, device, args.seeds, epochs=args.epochs)
+        LOG.info("grand mean macroF1 %.3f | between-fold std %.3f | "
+                 "within-fold seed std %.3f | published-style fold std %.3f "
+                 "(range %.3f-%.3f)", sweep["grand_mean"], sweep["between_fold_std"],
+                 sweep["within_fold_seed_std"], sweep["fold_std_mean"],
+                 sweep["fold_std_min"], sweep["fold_std_max"])
+        save_json(sweep, RUNS_DIR / f"seed_sweep_{args.head}.json")
+        plot_seed_variance(sweep)
+        return
 
     if args.mode == "ablation":
         from src.evaluate import plot_ablation
@@ -436,13 +704,17 @@ def main():
         return
 
     if args.mode == "cv":
-        from src.evaluate import plot_confusion_matrix, text_report
+        from src.evaluate import (bootstrap_per_class_f1, plot_confusion_matrix,
+                                  plot_per_class_ci, text_report)
         summary, probs, preds, labels = leave_one_video_out(
             records, args.head, device, epochs=args.epochs)
         LOG.info("macroF1 %.3f +/- %.3f | pooled accuracy %.3f",
                  summary["macro_f1_mean"], summary["macro_f1_std"],
                  summary["pooled"]["accuracy"])
         print(text_report(preds, labels))
+        summary["bootstrap"] = bootstrap_per_class_f1(preds, labels,
+                                                      n_boot=args.bootstrap, seed=SEED)
+        plot_per_class_ci(summary["bootstrap"])
         save_json(summary, RUNS_DIR / f"cv_{args.head}.json")
         plot_confusion_matrix(preds, labels,
                               "Leave-one-video-out (pooled, n=293)",

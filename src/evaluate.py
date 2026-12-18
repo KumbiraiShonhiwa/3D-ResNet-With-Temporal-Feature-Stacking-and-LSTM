@@ -76,6 +76,81 @@ def summarise(probs: np.ndarray, preds: np.ndarray, labels: np.ndarray) -> dict:
     }
 
 
+def per_class_f1(preds: np.ndarray, labels: np.ndarray) -> dict:
+    """F1 per class, ``None`` where the split contains no example of that class."""
+    scores = f1_score(labels, preds, labels=list(range(NUM_CLASSES)),
+                      average=None, zero_division=0)
+    present = set(labels.tolist())
+    return {name: (float(scores[i]) if i in present else None)
+            for i, name in enumerate(CLASS_NAMES)}
+
+
+def bootstrap_per_class_f1(preds: np.ndarray, labels: np.ndarray,
+                           n_boot: int = 2000, seed: int = 0,
+                           alpha: float = 0.05) -> dict:
+    """Percentile bootstrap confidence intervals for per-class and macro F1.
+
+    This exists to put a number on the dataset's class census rather than to
+    improve it. Truck (n=7) and Cyclist (n=9) are the whole population of those
+    classes in KITTI's nine sequences, so their point F1 is estimated from a
+    handful of tracklets; resampling the 293 pooled predictions shows how wide
+    that estimate actually is. No amount of training narrows these intervals --
+    only more labelled Trucks and Cyclists would.
+
+    Resampling is over tracklets, which is the unit of prediction. A bootstrap
+    replicate can omit a rare class entirely; those replicates contribute no
+    value for that class and are counted in ``n_effective``.
+    """
+    rng = np.random.default_rng(seed)
+    n = len(labels)
+    draws = {name: [] for name in CLASS_NAMES}
+    macro = []
+
+    for _ in range(n_boot):
+        idx = rng.integers(0, n, size=n)
+        b_labels, b_preds = labels[idx], preds[idx]
+        present = sorted(set(b_labels.tolist()))
+        if not present:
+            continue
+        macro.append(f1_score(b_labels, b_preds, labels=present,
+                              average="macro", zero_division=0))
+        scores = f1_score(b_labels, b_preds, labels=list(range(NUM_CLASSES)),
+                          average=None, zero_division=0)
+        for i, name in enumerate(CLASS_NAMES):
+            if i in present:
+                draws[name].append(float(scores[i]))
+
+    lo_q, hi_q = 100 * alpha / 2, 100 * (1 - alpha / 2)
+    point = per_class_f1(preds, labels)
+    counts = np.bincount(labels, minlength=NUM_CLASSES)
+
+    out = {}
+    for i, name in enumerate(CLASS_NAMES):
+        values = np.asarray(draws[name], dtype=float)
+        out[name] = {
+            "support": int(counts[i]),
+            "f1": point[name],
+            "ci_low": float(np.percentile(values, lo_q)) if values.size else None,
+            "ci_high": float(np.percentile(values, hi_q)) if values.size else None,
+            "ci_width": (float(np.percentile(values, hi_q) - np.percentile(values, lo_q))
+                         if values.size else None),
+            "n_effective": int(values.size),
+        }
+
+    macro = np.asarray(macro, dtype=float)
+    return {
+        "n_boot": int(n_boot),
+        "alpha": alpha,
+        "per_class": out,
+        "macro_f1": {
+            "f1": float(f1_score(labels, preds, labels=sorted(set(labels.tolist())),
+                                 average="macro", zero_division=0)),
+            "ci_low": float(np.percentile(macro, lo_q)) if macro.size else None,
+            "ci_high": float(np.percentile(macro, hi_q)) if macro.size else None,
+        },
+    }
+
+
 def text_report(preds: np.ndarray, labels: np.ndarray) -> str:
     return classification_report(labels, preds, labels=list(range(NUM_CLASSES)),
                                  target_names=CLASS_NAMES, zero_division=0)
@@ -161,6 +236,112 @@ def plot_ablation(results: dict, filename: str = "ablation_macro_f1.png") -> Pat
     ax.set_xlabel("Macro F1 (leave-one-video-out mean, error bars = 1 std)")
     ax.set_title("Temporal head ablation")
     ax.grid(axis="x", alpha=0.3)
+    plt.tight_layout()
+
+    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    path = FIGURES_DIR / filename
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    return path
+
+
+def plot_modality(results: dict, filename: str = "modality_ablation.png") -> Path:
+    """Grouped bars: macro F1 and pooled accuracy per modality configuration."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    names = list(results)
+    means = [results[n]["macro_f1_mean"] for n in names]
+    stds = [results[n]["macro_f1_std"] for n in names]
+    pooled = [results[n]["pooled"]["accuracy"] for n in names]
+    x = np.arange(len(names))
+
+    fig, ax = plt.subplots(figsize=(9, 4.8))
+    ax.bar(x - 0.2, means, 0.4, yerr=stds, label="Macro F1 (fold mean)",
+           color="#4CAF50", alpha=0.85,
+           error_kw={"ecolor": "#37474F", "capsize": 4})
+    ax.bar(x + 0.2, pooled, 0.4, label="Pooled accuracy", color="#2196F3", alpha=0.85)
+    ax.set_xticks(x)
+    ax.set_xticklabels([n.replace("_", " ") for n in names])
+    ax.set_ylim(0, 1.05)
+    ax.set_ylabel("Score")
+    ax.set_title("Modality ablation (leave-one-video-out, error bars = 1 std)")
+    ax.legend()
+    ax.grid(axis="y", alpha=0.3)
+    plt.tight_layout()
+
+    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    path = FIGURES_DIR / filename
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    return path
+
+
+def plot_per_class_ci(bootstrap: dict,
+                      filename: str = "per_class_f1_ci.png") -> Path:
+    """Per-class F1 with bootstrap CIs, annotated with support.
+
+    The point of the figure is the width of the Truck and Cyclist intervals.
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    rows = [(name, d) for name, d in bootstrap["per_class"].items()
+            if d["f1"] is not None and d["ci_low"] is not None]
+    names = [r[0] for r in rows]
+    f1s = np.array([r[1]["f1"] for r in rows])
+    lo = np.array([r[1]["ci_low"] for r in rows])
+    hi = np.array([r[1]["ci_high"] for r in rows])
+    y = np.arange(len(rows))
+
+    fig, ax = plt.subplots(figsize=(9, 4.5))
+    ax.errorbar(f1s, y, xerr=[f1s - lo, hi - f1s], fmt="o", color="#37474F",
+                ecolor="#E53935", elinewidth=2, capsize=5, markersize=7)
+    for i, (name, d) in enumerate(rows):
+        ax.annotate(f"n={d['support']}", (1.02, i), va="center", fontsize=9)
+    ax.set_yticks(y)
+    ax.set_yticklabels(names)
+    ax.set_xlim(0, 1.15)
+    ax.set_xlabel(f"F1 with {int((1 - bootstrap['alpha']) * 100)}% bootstrap "
+                  f"interval ({bootstrap['n_boot']} resamples of 293 tracklets)")
+    ax.set_title("Per-class F1 reliability is bounded by class support")
+    ax.grid(axis="x", alpha=0.3)
+    plt.tight_layout()
+
+    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    path = FIGURES_DIR / filename
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    return path
+
+
+def plot_seed_variance(sweep: dict,
+                       filename: str = "seed_variance.png") -> Path:
+    """Per-fold macro F1 across seeds: how much of the 0.149 std is seed noise."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    videos = sweep["videos"]
+    matrix = np.asarray(sweep["macro_f1_matrix"], dtype=float)  # (folds, seeds)
+    x = np.arange(len(videos))
+
+    fig, ax = plt.subplots(figsize=(10, 4.8))
+    for s, seed in enumerate(sweep["seeds"]):
+        ax.scatter(x, matrix[:, s], s=38, alpha=0.75, label=f"seed {seed}")
+    ax.errorbar(x, matrix.mean(axis=1), yerr=matrix.std(axis=1), fmt="_",
+                color="#37474F", markersize=22, elinewidth=2, capsize=5,
+                label="fold mean +/- seed std")
+    ax.set_xticks(x)
+    ax.set_xticklabels([v.replace("Video_", "V") for v in videos])
+    ax.set_ylim(0, 1.05)
+    ax.set_xlabel("Held-out video")
+    ax.set_ylabel("Macro F1")
+    ax.set_title(f"Seed variance within folds ({len(sweep['seeds'])} seeds)")
+    ax.legend(fontsize=8, ncol=3)
+    ax.grid(axis="y", alpha=0.3)
     plt.tight_layout()
 
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
